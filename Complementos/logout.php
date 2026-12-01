@@ -7,5 +7,5 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_SESSION['csrf']) || !hash_e
     exit('Solicitud no válida.');
 }
 cerrarSesion();
-header('Location: /login.php');
+header('Location: /Complementos/login.php');
 exit;

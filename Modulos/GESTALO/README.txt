@@ -44,14 +44,14 @@ Instalacion
    util/BaseDatos/db.php y util/BaseDatos/conexion_mysql.php. El anfitrion
    debe agrupar por empresa y validar cuenta, empresa, habilitacion y licencia
    mediante empresaModulo. El anfitrion independiente tambien implementa
-   ese contrato; la vista ficticia ElementosVistaBasica solo simula una
-   empresa.
+   ese contrato y guarda sus utilidades en Complementos/util; la vista
+   ficticia ElementosVistaBasica solo simula una empresa.
 3. Registrar el nombre exacto GESTALO en la tabla general modulos y asignar
    y habilitarlo en empresas_modulos para la empresa correspondiente. Usar
    el procedimiento administrativo adecuado al esquema real del anfitrion.
 4. Configurar DB_NAME_GESTALO en el entorno del proceso PHP con el nombre
    de la base propia del modulo. La conexion reutiliza DB_HOST, DB_PORT,
-   DB_USER y DB_PASS de util/BaseDatos/conexion_mysql.php del anfitrion;
+   DB_USER y DB_PASS de la conexion compartida del anfitrion;
    todas las bases deben estar en el mismo servidor MySQL y esa cuenta debe
    poder acceder a GESTALO. No se requiere incluir el db.php propio de
    OpenDoors: ese selecciona otra base. No incluir contrasenas en el codigo
@@ -78,7 +78,7 @@ Instalacion
 Pruebas
 -------
 Desde la carpeta del modulo ejecutar php tests/consultas.php con PDO SQLite
-disponible. En el proyecto independiente, php tests/menu_multiempresa.php
+disponible. En el proyecto independiente, php Complementos/tests/menu_multiempresa.php
 verifica el menu con la vista previa y datos ficticios. Tambien se probaron
 copias aisladas del panel y la autorizacion del anfitrion con SQLite.
 Falta validar la integracion instalada con cuentas de prueba del anfitrion.

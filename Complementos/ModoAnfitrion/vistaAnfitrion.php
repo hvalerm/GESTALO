@@ -36,7 +36,7 @@ $scriptsModulos = [];
 $definicionesModulos = [];
 $noDisponibles = [];
 $iconoModulo = 'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z';
-$carpetasModulos = scandir(__DIR__ . '/../Modulos');
+$carpetasModulos = scandir(__DIR__ . '/../../Modulos');
 if ($carpetasModulos === false) {
     error_log('No se pudo leer el directorio de módulos.');
     http_response_code(503);
@@ -65,7 +65,7 @@ foreach ($modulos as $asignaciones) {
         ? 'M4 2h12v20H4zM7 5v2h2V5zm4 0v2h2V5zM7 9v2h2V9zm4 0v2h2V9zm-4 4v2h2v-2zm4 0v2h2v-2zm-2 4v5h2v-5zm9-7h2v12h-2z'
         : $iconoModulo;
     $claveModulo = 'modulo-' . (int) $modulo['idModulo'];
-    $archivo = __DIR__ . '/../Modulos/' . $nombreModulo . '/menuLateral.php';
+    $archivo = __DIR__ . '/../../Modulos/' . $nombreModulo . '/menuLateral.php';
     if ($nombreModulo === '.' || $nombreModulo === '..' || preg_match('~[\\\\/\x00-\x1f\x7f]~', $nombreModulo)
         || !in_array($nombreModulo, $carpetasModulos, true) || !is_file($archivo)) {
         error_log('Módulo habilitado sin menú disponible: ' . $nombreModulo);
@@ -132,7 +132,7 @@ foreach ($definicionesModulos as $definicion) {
     $menu[] = $definicion['principal'];
     $itemsConfiguracion[] = $definicion['configuracion'];
     if (isset($definicion['script'])) {
-        $scriptsModulos[] = $definicion['script'];
+        $scriptsModulos[] = rutaModuloAnfitrion($definicion['script']);
     }
 }
 $menu[] = ['Configuración', 'M3 5h4V3h2v2h12v2H9v2H7V7H3zM3 11h12V9h2v2h4v2h-4v2h-2v-2H3zM3 17h6v-2h2v2h10v2H11v2H9v-2H3z', $itemsConfiguracion, null, 'configuracion'];
@@ -149,6 +149,11 @@ function slug(string $t): string
 $validas = [];
 $paginas = [];
 $actual = $_GET['seccion'] ?? '';
+
+function rutaModuloAnfitrion(string $ruta): string
+{
+    return str_starts_with($ruta, '../Modulos/') ? '../' . $ruta : $ruta;
+}
 
 function renderItems(array $items, string $prefix, array $labels, int $depth, array &$validas, string $actual, callable $h): string
 {
@@ -181,7 +186,7 @@ function renderItems(array $items, string $prefix, array $labels, int $depth, ar
         } else {
             $validas[$clave] = $ruta;
             if (!empty($item[2])) {
-                $paginas[$clave] = $item[2];
+                $paginas[$clave] = rutaModuloAnfitrion($item[2]);
             }
             $out .= '<li><a href="?seccion=' . $h($clave) . '" ' . $pad . ' class="' . ($actual === $clave ? 'active' : '') . '">'
                 . $icono . '<span class="label">' . $h($item[0]) . '</span></a></li>';
@@ -199,7 +204,7 @@ foreach ($menu as $entrada) {
         // Menú de acceso directo, sin submenús
         $validas[$clave] = [$titulo];
         if (!empty($pagina)) {
-            $paginas[$clave] = $pagina;
+            $paginas[$clave] = rutaModuloAnfitrion($pagina);
         }
         $navHtml .= '<div class="group"><a href="?seccion=' . $h($clave) . '" class="item-btn' . ($actual === $clave ? ' active' : '') . '">'
             . '<svg class="ico" viewBox="0 0 24 24" fill-rule="evenodd"><path d="' . $h($icono) . '"/></svg>'

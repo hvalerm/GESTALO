@@ -111,7 +111,7 @@ function haySesionActiva(): bool
 function requerirSesion(): void
 {
     if (!haySesionActiva()) {
-        header('Location: /login.php');
+        header('Location: /Complementos/login.php');
         exit;
     }
 }

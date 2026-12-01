@@ -27,7 +27,7 @@ foreach ($archivo in @($apache, $openssl, $opensslConfig, $phpModule, (Join-Path
     }
 }
 
-$privado = Join-Path $env:LOCALAPPDATA 'OpenDoorsVista'
+$privado = Join-Path $PSScriptRoot 'Certificados'
 if (-not (Test-Path -LiteralPath $privado)) {
     New-Item -ItemType Directory -Path $privado | Out-Null
 }
@@ -57,7 +57,7 @@ Remove-Item -LiteralPath $csr
 function ApachePath([string] $path) {
     return $path.Replace('\', '/')
 }
-$root = ApachePath $PSScriptRoot
+$root = ApachePath (Split-Path -Parent $PSScriptRoot)
 $privatePath = ApachePath $privado
 $certPath = ApachePath $cert
 $keyPath = ApachePath $key
@@ -86,7 +86,7 @@ DocumentRoot "$root"
     AllowOverride None
     Require all denied
 </Directory>
-<LocationMatch "^/(?:$|index\.php|login\.php|logout\.php|ModoAnfitrion/vistaAnfitrion\.php|ElementosVistaBasica/img/OpenDoors\.png)$">
+<LocationMatch "^/(?:$|index\.html|index\.php|Complementos/login\.php|Complementos/logout\.php|Complementos/ModoAnfitrion/vistaAnfitrion\.php|Complementos/ElementosVistaBasica/img/OpenDoors\.png)$">
     Require all granted
 </LocationMatch>
 <LocationMatch "^/Modulos/[^/]+/(?:Nucleo|Configuracion)/(?!(?i:util)(?:/|$)|.*/(?i:util)(?:/|$))(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:php|css|js|png|jpg|svg)$">

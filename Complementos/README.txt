@@ -61,17 +61,26 @@ variable automatica RENDER es true. Fuera de Render se requiere HTTPS
 directo; no configures RENDER=true en servidores expuestos sin ese proxy.
 El script iniciar-https.ps1 es exclusivo de las pruebas locales con XAMPP.
 
+Para introducir la conexion sin guardar la contrasena en el proyecto,
+desde la raiz ejecuta .\iniciarPrueba.ps1. El script solicita
+servidor, puerto, usuario, contrasena e IPv4 local; usa las bases empresas
+y gestalo.
+
 Requiere Apache y PHP de XAMPP en C:\xampp, PowerShell, PDO MySQL y mbstring.
 Conecta el celular a la misma red Wi-Fi. En PowerShell ejecuta ipconfig y
 busca la direccion IPv4 de Wi-Fi. Desde la raiz del proyecto ejecuta:
 
-  .\iniciar-https.ps1 -Direccion 192.168.3.4
+  .\Complementos\iniciar-https.ps1 -Direccion 192.168.3.4
 
 Sustituye la direccion por la IPv4 actual. El servidor escucha unicamente
 en esa direccion y en 127.0.0.1, puerto 8443, hasta pulsar Ctrl+C. Si la IP
 cambia, vuelve a ejecutar el comando con la nueva IP. El script genera una
-autoridad y un certificado en %LOCALAPPDATA%\OpenDoorsVista, no dentro de
-la carpeta publicada. Protege esa carpeta y especialmente autoridad.key.
+autoridad y un certificado en Complementos\Certificados.
+Git y Docker la excluyen, y las configuraciones de servidor incluidas
+bloquean su acceso HTTP. Con otro servidor, bloquea el acceso a toda esa
+carpeta antes de iniciar. Protege la carpeta y especialmente autoridad.key;
+no la sincronices ni la compartas. La autoridad anterior en AppData no se
+copia automaticamente, por lo que hay que confiar en la nueva.
 
 Instala el archivo publico autoridad.crt como autoridad de confianza en la
 computadora y en el celular, siguiendo las instrucciones del sistema de
@@ -81,7 +90,10 @@ instales ni compartas autoridad.key. Luego abre https://IP-DE-WIFI:8443/.
 Si no conecta, permite Apache en el Firewall de Windows para redes privadas.
 No uses redireccion de puertos ni publiques este servidor en Internet.
 
-Para validar sin datos reales: php tests\anfitrion.php y
+Para construir la imagen Docker desde la raiz del proyecto, ejecutar
+docker build -f Complementos\Dockerfile .
+
+Para validar sin datos reales: php Complementos\tests\anfitrion.php y
 php Modulos\GESTALO\tests\consultas.php. El inicio de sesion autentica
 cuentas existentes de la base empresas; no crea usuarios. Las pruebas
 automaticas no verifican un inicio de sesion real ni la confianza del

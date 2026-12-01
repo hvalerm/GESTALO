@@ -4,7 +4,7 @@ require_once __DIR__ . '/util/Seguridad/intentos_login.php';
 
 iniciarSesionSegura();
 if (haySesionActiva()) {
-    header('Location: /ModoAnfitrion/vistaAnfitrion.php');
+    header('Location: /Complementos/ModoAnfitrion/vistaAnfitrion.php');
     exit;
 }
 iniciarSesionSegura();
@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['ultima_actividad'] = time();
                     $_SESSION['huella'] = hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? '');
                     $_SESSION['csrf'] = bin2hex(random_bytes(32));
-                    header('Location: /ModoAnfitrion/vistaAnfitrion.php');
+                    header('Location: /Complementos/ModoAnfitrion/vistaAnfitrion.php');
                     exit;
                 }
                 registrarFallo($pdo, $clave);
@@ -88,7 +88,7 @@ $h = static fn(string $texto): string => htmlspecialchars($texto, ENT_QUOTES | E
         <h1>OpenDoors</h1>
         <p>Inicia sesión para continuar.</p>
         <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
-        <form method="post" action="/login.php">
+        <form method="post" action="/Complementos/login.php">
             <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
             <label for="usuario">Usuario</label>
             <input id="usuario" name="usuario" value="<?= $h($usuario) ?>" required autocomplete="username">

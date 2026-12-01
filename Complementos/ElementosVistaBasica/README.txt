@@ -9,9 +9,9 @@ no guarda reservas y las demas secciones estan en construccion.
 Requisitos: PHP 8.2 o compatible con mbstring, PDO y pdo_sqlite habilitados.
 Desde la raiz de este proyecto, iniciar:
 
-  php -S 127.0.0.1:8089 -t . ElementosVistaBasica\router.php
+  php -S 127.0.0.1:8089 -t . Complementos\ElementosVistaBasica\router.php
 
-Abrir http://127.0.0.1:8089/ElementosVistaBasica/ModoAnfitrion/vistaAnfitrion.php
+Abrir http://127.0.0.1:8089/Complementos/ElementosVistaBasica/ModoAnfitrion/vistaAnfitrion.php
 y detener el servidor con Ctrl+C. Usar otro
 puerto si el indicado esta ocupado. El router limita los archivos servidos;
 no ejecutar esta vista previa con otro servidor ni publicarla en red. La

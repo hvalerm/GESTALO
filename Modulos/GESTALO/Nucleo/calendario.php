@@ -1,8 +1,8 @@
 <?php
-require_once __DIR__ . '/../../../util/Seguridad/verificar.php';
-require_once __DIR__ . '/../../../util/Seguridad/modulos.php';
-require_once __DIR__ . '/../../../util/BaseDatos/db.php';
 require_once __DIR__ . '/util/db.php';
+require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
+require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
+require_once gestaloDirectorioUtil() . '/BaseDatos/db.php';
 require_once __DIR__ . '/util/consultas.php';
 
 requerirSesion();

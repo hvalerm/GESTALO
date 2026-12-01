@@ -1,5 +1,11 @@
 <?php
 
+function gestaloDirectorioUtil(): string
+{
+    $raiz = dirname(__DIR__, 4);
+    return is_dir($raiz . '/util') ? $raiz . '/util' : $raiz . '/Complementos/util';
+}
+
 function getGestaloPDO(): PDO
 {
     static $pdo = null;
@@ -12,6 +18,6 @@ function getGestaloPDO(): PDO
         throw new RuntimeException('Falta configurar DB_NAME_GESTALO.');
     }
 
-    require_once __DIR__ . '/../../../../util/BaseDatos/conexion_mysql.php';
+    require_once gestaloDirectorioUtil() . '/BaseDatos/conexion_mysql.php';
     return $pdo = crearConexionPDO($nombreBase, '+00:00');
 }
