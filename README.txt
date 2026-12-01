@@ -43,10 +43,9 @@ Configurar en el proceso PHP (en Render: Environment):
   DB_USER           Usuario MySQL.
   DB_PASS           Contrasena MySQL; no guardarla en el repositorio.
   DB_NAME_EMPRESAS  empresas (o el nombre real de la base general).
-  DB_NAME_MODULO    gestalo (o el nombre real de la base del modulo).
+  DB_NAME_GESTALO   gestalo (o el nombre real de la base del modulo).
 
-DB_NAME_GESTALO se reemplazo por DB_NAME_MODULO. No se leen archivos .env
-automaticamente. DB_SSL_CA ya no se utiliza.
+No se leen archivos .env automaticamente. DB_SSL_CA ya no se utiliza.
 La vista ficticia configura DB_NAME_MODULO=vista_previa solo en su proceso.
 En PowerShell se asignan con $env:NOMBRE_VARIABLE = 'valor' antes de iniciar
 el servidor. El proceso Apache hereda esas variables. No guardes comandos

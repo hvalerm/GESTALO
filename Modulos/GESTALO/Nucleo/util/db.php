@@ -7,9 +7,9 @@ function getGestaloPDO(): PDO
         return $pdo;
     }
 
-    $nombreBase = getenv('DB_NAME_MODULO');
+    $nombreBase = getenv('DB_NAME_GESTALO');
     if ($nombreBase === false || trim($nombreBase) === '') {
-        throw new RuntimeException('Falta configurar DB_NAME_MODULO.');
+        throw new RuntimeException('Falta configurar DB_NAME_GESTALO.');
     }
 
     require_once __DIR__ . '/../../../../util/BaseDatos/conexion_mysql.php';

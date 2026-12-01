@@ -49,11 +49,13 @@ Instalacion
 3. Registrar el nombre exacto GESTALO en la tabla general modulos y asignar
    y habilitarlo en empresas_modulos para la empresa correspondiente. Usar
    el procedimiento administrativo adecuado al esquema real del anfitrion.
-4. Configurar DB_NAME_MODULO en el entorno del proceso PHP. La conexion
-   reutiliza DB_HOST, DB_PORT, DB_USER y DB_PASS del anfitrion; por tanto,
-   requiere que la base GESTALO este en ese mismo servidor y que esa cuenta
-   pueda acceder a ella. No incluir contrasenas en el codigo ni en este
-   archivo. Revisar la configuracion y verificacion TLS del anfitrion.
+4. Configurar DB_NAME_GESTALO en el entorno del proceso PHP con el nombre
+   de la base propia del modulo. La conexion reutiliza DB_HOST, DB_PORT,
+   DB_USER y DB_PASS de util/BaseDatos/conexion_mysql.php del anfitrion;
+   todas las bases deben estar en el mismo servidor MySQL y esa cuenta debe
+   poder acceder a GESTALO. No se requiere incluir el db.php propio de
+   OpenDoors: ese selecciona otra base. No incluir contrasenas en el codigo
+   ni en este archivo. Revisar la configuracion y verificacion TLS del anfitrion.
 5. Con autorizacion, preparar el esquema MySQL 8.4 y permisos necesarios.
    Nucleo/util/esquema.sql es un esquema inicial para una base vacia, no una
    migracion ni un script que pueda repetirse sin mas. No ejecutarlo sobre
