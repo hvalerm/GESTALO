@@ -13,11 +13,49 @@ if (-not [System.Net.IPAddress]::TryParse($Direccion, [ref] $ip) -or
 if (-not (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop | Where-Object { $_.IPAddress -eq $Direccion -and $_.AddressState -eq 'Preferred' })) {
     throw 'La dirección indicada no está activa en esta computadora.'
 }
-if (Get-NetTCPConnection -LocalPort 8443 -State Listen -ErrorAction SilentlyContinue) {
-    throw 'El puerto 8443 ya está en uso. Detén el servidor anterior antes de iniciar otro.'
-}
-
 $apache = 'C:\xampp\apache\bin\httpd.exe'
+$configAnterior = Join-Path $PSScriptRoot 'Certificados\httpd.conf'
+function DetenerServidorAnterior([string] $ejecutable, [string] $configuracion) {
+    $ids = @(Get-NetTCPConnection -LocalPort 8443 -State Listen -ErrorAction SilentlyContinue |
+        Select-Object -ExpandProperty OwningProcess -Unique)
+    if ($ids.Count -eq 0) {
+        return
+    }
+
+    $esperado = '"{0}" -X -f "{1}"' -f $ejecutable, $configuracion
+    $usuario = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $procesos = @()
+    foreach ($id in $ids) {
+        $proceso = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop
+        if ($null -eq $proceso -or
+            -not [string]::Equals($proceso.ExecutablePath, $ejecutable, [StringComparison]::OrdinalIgnoreCase) -or
+            -not [string]::Equals($proceso.CommandLine, $esperado, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'El puerto 8443 lo utiliza otro proceso; no se detuvo. Libera el puerto antes de continuar.'
+        }
+        $propietario = Invoke-CimMethod -InputObject $proceso -MethodName GetOwner -ErrorAction Stop
+        if ($propietario.ReturnValue -ne 0 -or
+            -not [string]::Equals("$($propietario.Domain)\$($propietario.User)", $usuario, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'El servidor anterior pertenece a otro usuario; no se detuvo.'
+        }
+        $procesos += $proceso
+    }
+
+    foreach ($proceso in $procesos) {
+        $actual = Get-CimInstance Win32_Process -Filter "ProcessId=$($proceso.ProcessId)" -ErrorAction Stop
+        if ($null -eq $actual -or $actual.CreationDate -ne $proceso.CreationDate) {
+            throw 'El proceso del servidor cambio durante la comprobacion; no se detuvo.'
+        }
+        Stop-Process -Id $proceso.ProcessId -ErrorAction Stop
+    }
+    for ($intento = 0; $intento -lt 50; $intento++) {
+        if (-not (Get-NetTCPConnection -LocalPort 8443 -State Listen -ErrorAction SilentlyContinue)) {
+            Write-Host 'Servidor anterior detenido.'
+            return
+        }
+        Start-Sleep -Milliseconds 200
+    }
+    throw 'El puerto 8443 sigue ocupado despues de detener el servidor anterior.'
+}
 $openssl = 'C:\xampp\apache\bin\openssl.exe'
 $opensslConfig = 'C:\xampp\apache\conf\openssl.cnf'
 $phpModule = 'C:\xampp\php\php8apache2_4.dll'
@@ -44,6 +82,7 @@ $config = Join-Path $privado 'httpd.conf'
 if ((Test-Path -LiteralPath $caKey) -xor (Test-Path -LiteralPath $caCert)) {
     throw 'La autoridad local está incompleta. Recupera su certificado y clave antes de continuar.'
 }
+DetenerServidorAnterior $apache $configAnterior
 if (-not (Test-Path -LiteralPath $caKey)) {
     & $openssl req -config $opensslConfig -quiet -x509 -newkey rsa:3072 -sha256 -nodes -days 365 -subj '/CN=OpenDoors Vista Local' -keyout $caKey -out $caCert
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear la autoridad local.' }

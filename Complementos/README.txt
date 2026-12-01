@@ -61,10 +61,16 @@ variable automatica RENDER es true. Fuera de Render se requiere HTTPS
 directo; no configures RENDER=true en servidores expuestos sin ese proxy.
 El script iniciar-https.ps1 es exclusivo de las pruebas locales con XAMPP.
 
-Para introducir la conexion sin guardar la contrasena en el proyecto,
-desde la raiz ejecuta .\iniciarPrueba.ps1. El script solicita
-servidor, puerto, usuario, contrasena e IPv4 local; usa las bases empresas
-y gestalo.
+Para iniciar desde la raiz ejecuta .\iniciarPrueba.ps1. El script lee el
+archivo de conexion indicado en su primera linea y detecta las IPv4 activas;
+si hay varias, solicita elegir la interfaz de la red que se utilizara.
+El archivo contiene DB_HOST, DB_PORT, DB_USER, DB_PASS, DB_NAME_EMPRESAS y
+DB_NAME_GESTALO como lineas clave=valor. La contrasena esta en texto plano:
+restringe el acceso al archivo, no lo compartas ni lo sincronices y actualiza
+sus valores si cambian las credenciales o los nombres de las bases.
+Al iniciar, se detiene el servidor anterior de este proyecto del mismo usuario.
+Si el puerto 8443 pertenece a otro proceso o usuario, se informa el conflicto
+y no se detiene ese proceso.
 
 Requiere Apache y PHP de XAMPP en C:\xampp, PowerShell, PDO MySQL y mbstring.
 Conecta el celular a la misma red Wi-Fi. En PowerShell ejecuta ipconfig y
