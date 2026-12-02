@@ -33,7 +33,6 @@ function empresasCuenta(PDO $pdo, int $idCuenta): array
 {
     $stmt = $pdo->prepare(
         'SELECT ec.idEmpresa AS id_empresa, e.nombreEmpresa AS nombre_empresa,
-                e.licenciaExpira AS licencia_expira,
                 e.habilitado AS empresa_habilitada, c.habilitado AS cuenta_habilitada
          FROM empresas_cuentas ec
          INNER JOIN empresas e ON e.idEmpresa = ec.idEmpresa

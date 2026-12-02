@@ -25,10 +25,10 @@ try {
 
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $pdo->exec('CREATE TABLE cuentas (idCuenta INTEGER, habilitado INTEGER)');
-$pdo->exec('CREATE TABLE empresas (idEmpresa INTEGER, nombreEmpresa TEXT, licenciaExpira TEXT, habilitado INTEGER)');
+$pdo->exec('CREATE TABLE empresas (idEmpresa INTEGER, nombreEmpresa TEXT, habilitado INTEGER)');
 $pdo->exec('CREATE TABLE empresas_cuentas (idCuenta INTEGER, idEmpresa INTEGER)');
 $pdo->exec("INSERT INTO cuentas VALUES (1, 1), (2, 0), (3, 1), (4, 1)");
-$pdo->exec("INSERT INTO empresas VALUES (1, 'Empresa', '9999-12-31', 1), (2, 'Otra', '9999-12-31', 1), (3, 'Deshabilitada', '9999-12-31', 0)");
+$pdo->exec("INSERT INTO empresas VALUES (1, 'Empresa', 1), (2, 'Otra', 1), (3, 'Deshabilitada', 0)");
 $pdo->exec('INSERT INTO empresas_cuentas VALUES (1, 1), (2, 1), (3, 1), (3, 2), (4, 3)');
 
 if ((int) empresaUnicaCuenta($pdo, 1)['id_empresa'] !== 1) {
@@ -44,13 +44,12 @@ foreach ([2, 3, 4, 5] as $cuenta) {
 }
 echo "Pruebas de sesión y empresa: correctas.\n";
 
-$pdo->exec("UPDATE empresas SET licenciaExpira = '2000-01-01' WHERE idEmpresa = 1");
 if (count(empresasHabilitadasCuenta($pdo, 3)) !== 2
     || (int) empresaVinculadaCuenta($pdo, 3, 2)['id_empresa'] !== 2
     || (int) empresaVinculadaCuenta($pdo, 3, 1)['id_empresa'] !== 1
     || (int) empresaVinculadaCuenta($pdo, 3, 2)['id_empresa'] !== 2
     || count(empresasHabilitadasCuenta($pdo, 1)) !== 1) {
-    throw new RuntimeException('La cuenta multiempresa o la licencia de empresa bloquean el acceso.');
+    throw new RuntimeException('No se reconocen correctamente las empresas vinculadas y habilitadas.');
 }
 foreach ([[1, 2], [2, 1], [4, 3], [5, 1]] as [$cuenta, $empresa]) {
     try {

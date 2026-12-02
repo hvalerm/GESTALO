@@ -6,8 +6,8 @@ Modulos. Si se elimina un modulo, el panel sigue disponible y muestra
 "Modulo no disponible" para cualquier asignacion que quede en la base.
 Cada modulo debe comprobar por servidor su sesion, empresa y autorizacion.
 El login acepta cuentas con varias empresas habilitadas sin solicitar una
-seleccion. La licencia de la empresa no bloquea la sesion; el acceso se
-determina por la licencia de cada modulo, vigente hasta el final de su fecha.
+seleccion. No se requiere licenciaExpira en la tabla empresas; el acceso a
+cada modulo depende de su licencia, vigente hasta el final de su fecha.
 El panel agrupa por empresa para cuentas multiempresa y conserva las empresas
 con modulo vencido mostrando un mensaje sin cargar sus funciones.
 Cada pagina valida el parametro empresa con empresaModulo, sin cambiar la
