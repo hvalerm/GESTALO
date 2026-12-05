@@ -71,6 +71,7 @@ $h = static fn(string $texto): string => htmlspecialchars($texto, ENT_QUOTES | E
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Iniciar sesión | OpenDoors</title>
+    <link rel="icon" type="image/png" href="ElementosVistaBasica/img/SIM.png">
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); }

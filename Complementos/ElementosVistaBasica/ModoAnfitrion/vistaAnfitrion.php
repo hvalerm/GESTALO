@@ -173,7 +173,7 @@ if (!isset($validas[$actual])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Modo Anfitrión | Administrar Alojamiento</title>
-    <link rel="icon" type="image/png" href="../img/OpenDoors.png">
+    <link rel="icon" type="image/png" href="../img/SIM.png">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; background: #f2f5f7; color: #1b2a35; min-height: 100vh; }

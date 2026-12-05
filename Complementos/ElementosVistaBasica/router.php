@@ -18,6 +18,7 @@ $permitidas = [
     '/Complementos/ElementosVistaBasica/Modulos/GESTALO/Nucleo/calendario.js' => __DIR__ . '/Modulos/GESTALO/Nucleo/calendario.js',
     '/Complementos/ElementosVistaBasica/Modulos/GESTALO/Nucleo/calendario.css' => __DIR__ . '/Modulos/GESTALO/Nucleo/calendario.css',
     '/Complementos/ElementosVistaBasica/img/OpenDoors.png' => __DIR__ . '/img/OpenDoors.png',
+    '/Complementos/ElementosVistaBasica/img/SIM.png' => __DIR__ . '/img/SIM.png',
 ];
 if (!is_string($path) || !isset($permitidas[$path])) {
     http_response_code(404);
