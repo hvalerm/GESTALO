@@ -31,7 +31,6 @@ try {
 
 // Menú: [título, icono, hijos]. Hijo: [título, hijos, página, clave, icono SVG, mensaje vacío, ID de lista].
 $menu = [];
-$itemsConfiguracion = [];
 $scriptsModulos = [];
 $definicionesModulos = [];
 $noDisponibles = [];
@@ -91,14 +90,12 @@ foreach ($modulos as $asignaciones) {
         }
         $definicion = null;
         $grupos = [];
-        $gruposConfiguracion = [];
         foreach ($asignaciones as $asignacion) {
             $idEmpresa = (int) $asignacion['idEmpresa'];
             $claveEmpresa = 'empresa-' . $idEmpresa;
             if (!$asignacion['vigente']) {
                 $grupo = [$asignacion['nombreEmpresa'], [], null, $claveEmpresa, $iconoEmpresa, 'La licencia del módulo expiró.'];
                 $grupos[] = $grupo;
-                $gruposConfiguracion[] = $grupo;
                 continue;
             }
             $asignacion['multiempresa'] = $multiempresa;
@@ -107,8 +104,18 @@ foreach ($modulos as $asignaciones) {
                 throw new UnexpectedValueException('Definición de menú incompleta.');
             }
             $definicion ??= $actualDefinicion;
-            $grupos[] = [$asignacion['nombreEmpresa'], paginasEmpresa($actualDefinicion['principal'][2], $idEmpresa), null, $claveEmpresa, $iconoEmpresa];
-            $gruposConfiguracion[] = [$asignacion['nombreEmpresa'], paginasEmpresa($actualDefinicion['configuracion'][1], $idEmpresa), null, $claveEmpresa, $iconoEmpresa];
+            $opcionesPrincipales = paginasEmpresa($actualDefinicion['principal'][2], $idEmpresa);
+            $opcionesConfiguracion = paginasEmpresa($actualDefinicion['configuracion'][1] ?? [], $idEmpresa);
+            if ($opcionesConfiguracion) {
+                $opcionesPrincipales[] = [
+                    'Configuración',
+                    $opcionesConfiguracion,
+                    $actualDefinicion['configuracion'][2] ?? null,
+                    $actualDefinicion['configuracion'][3] ?? 'configuracion',
+                    $actualDefinicion['configuracion'][4] ?? null,
+                ];
+            }
+            $grupos[] = [$asignacion['nombreEmpresa'], $opcionesPrincipales, null, $claveEmpresa, $iconoEmpresa];
         }
         $definicion ??= [
             'principal' => [$nombreModulo, $iconoModulo, [], null, $claveModulo],
@@ -117,8 +124,14 @@ foreach ($modulos as $asignaciones) {
         if ($multiempresa || !$asignaciones[0]['vigente']) {
             $definicion['principal'][2] = $grupos;
             $definicion['principal'][3] = null;
-            $definicion['configuracion'][1] = $gruposConfiguracion;
-            $definicion['configuracion'][2] = null;
+        } elseif ($definicion['configuracion'][1]) {
+            $definicion['principal'][2][] = [
+                'Configuración',
+                paginasEmpresa($definicion['configuracion'][1], (int) $asignaciones[0]['idEmpresa']),
+                $definicion['configuracion'][2] ?? null,
+                $definicion['configuracion'][3] ?? 'configuracion',
+                $definicion['configuracion'][4] ?? null,
+            ];
         }
         $definicionesModulos[] = $definicion;
     } catch (PDOException | UnexpectedValueException $e) {
@@ -130,12 +143,10 @@ foreach ($modulos as $asignaciones) {
 usort($definicionesModulos, fn(array $a, array $b): int => ($a['prioridad'] ?? 1) <=> ($b['prioridad'] ?? 1));
 foreach ($definicionesModulos as $definicion) {
     $menu[] = $definicion['principal'];
-    $itemsConfiguracion[] = $definicion['configuracion'];
     if (isset($definicion['script'])) {
         $scriptsModulos[] = rutaModuloAnfitrion($definicion['script']);
     }
 }
-$menu[] = ['Configuración', 'M3 5h4V3h2v2h12v2H9v2H7V7H3zM3 11h12V9h2v2h4v2h-4v2h-2v-2H3zM3 17h6v-2h2v2h10v2H11v2H9v-2H3z', $itemsConfiguracion, null, 'configuracion'];
 $menu[] = ['Soporte', 'M12 2a10 10 0 0 0-10 10v6h6v-8H4a8 8 0 0 1 16 0h-4v8h4a4 4 0 0 1-4 4h-4v2h4a6 6 0 0 0 6-6v-6A10 10 0 0 0 12 2z', [
     ['Contacto'], ['Enviar Correo'],
 ]];
@@ -349,7 +360,6 @@ if (!isset($validas[$actual])) {
             <strong><?= $h($actual !== '' ? implode(' › ', $validas[$actual]) : 'Administrar Alojamiento') ?></strong>
         </header>
         <main class="content">
-            <p style="margin-bottom: 16px; color: #526977;">El calendario permite seleccionar fechas, pero no guarda reservas.</p>
             <?php if ($actual && isset($paginas[$actual])): ?>
                 <iframe class="embebida" allow="camera" title="<?= $h(end($validas[$actual])) ?>" src="<?= $h($paginas[$actual] . (str_contains($paginas[$actual], '?') ? '&' : '?') . 'embed=1') ?>"></iframe>
             <?php else: ?>

@@ -11,14 +11,16 @@ function conexionVistaPrevia(): PDO
     ]);
     $pdo->exec('CREATE TABLE modulos (idModulo INTEGER PRIMARY KEY, nombreModulo TEXT NOT NULL)');
     $pdo->exec('CREATE TABLE empresas_modulos (idEmpresa INTEGER, idModulo INTEGER, habilitado INTEGER, licenciaExpira TEXT)');
-    $pdo->exec('CREATE TABLE inmuebles (idInmueble INTEGER, idEmpresa INTEGER, nombreInmueble TEXT, zonaHoraria TEXT, habilitado INTEGER, eliminado INTEGER)');
-    $pdo->exec('CREATE TABLE alojamientos (idAlojamiento INTEGER, idEmpresa INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT, disponible INTEGER, habilitado INTEGER, eliminado INTEGER)');
+    $pdo->exec('CREATE TABLE empresas (idEmpresa INTEGER PRIMARY KEY)');
+    $pdo->exec('INSERT INTO empresas VALUES (1)');
+    $pdo->exec('CREATE TABLE inmuebles (idInmueble INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, nombreInmueble TEXT, direccionInmueble TEXT, zonaHoraria TEXT, habilitado INTEGER DEFAULT 1, eliminado INTEGER DEFAULT 0)');
+    $pdo->exec('CREATE TABLE alojamientos (idAlojamiento INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT, disponible INTEGER, habilitado INTEGER, eliminado INTEGER DEFAULT 0)');
     $pdo->exec('CREATE TABLE estancias (idEstancia INTEGER, idEmpresa INTEGER, idAlojamiento INTEGER, estado TEXT, entradaPrevista TEXT, salidaPrevista TEXT)');
     $pdo->exec("INSERT INTO modulos VALUES (1, 'GESTALO')");
     $pdo->exec("INSERT INTO empresas_modulos VALUES (1, 1, 1, '9999-12-31')");
-    $pdo->exec("INSERT INTO inmuebles VALUES
-        (1, 1, 'Casa de ejemplo', 'America/Lima', 1, 0),
-        (2, 1, 'Edificio de ejemplo', 'America/Lima', 1, 0)");
+    $pdo->exec("INSERT INTO inmuebles (idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado) VALUES
+        (1, 1, 'Casa de ejemplo', 'Calle de prueba 1', 'America/Lima', 1, 0),
+        (2, 1, 'Edificio de ejemplo', 'Calle de prueba 2', 'America/Lima', 1, 0)");
     $pdo->exec("INSERT INTO alojamientos VALUES
         (1, 1, 1, 'Habitación 1', 1, 1, 0),
         (2, 1, 1, 'Habitación 2', 0, 1, 0),

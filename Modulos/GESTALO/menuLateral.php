@@ -56,16 +56,16 @@ return static function (array $modulo, string $nombreWeb): array {
         'configuracion' => [$modulo['nombreModulo'], [
             ['Mis propiedades', [
                 ['Inmuebles', [
-                    ['Crear', null, null, 'crear'],
-                    ['Habilitar/Inhabilitar', null, null, 'habilitar'],
-                    ['Actualizar datos', null, null, 'actualizar'],
-                    ['Eliminar', null, null, 'eliminar'],
+                    ['Crear', null, '../Modulos/GESTALO/Configuracion/inmueble_crear.php', 'crear'],
+                    ['Habilitar/Deshabilitar', null, '../Modulos/GESTALO/Configuracion/inmueble_habilitar.php', 'habilitar'],
+                    ['Actualizar datos', null, '../Modulos/GESTALO/Configuracion/inmueble_actualizar.php', 'actualizar'],
+                    ['Eliminar', null, '../Modulos/GESTALO/Configuracion/inmueble_eliminar.php', 'eliminar'],
                 ], null, 'inmuebles', $iconoPropiedades],
                 ['Alojamientos', [
-                    ['Crear', null, null, 'crear'],
-                    ['Habilitar/Inhabilitar', null, null, 'habilitar'],
-                    ['Actualizar datos', null, null, 'actualizar'],
-                    ['Eliminar', null, null, 'eliminar'],
+                    ['Crear', null, '../Modulos/GESTALO/Configuracion/alojamiento_crear.php', 'crear'],
+                    ['Habilitar/Deshabilitar', null, '../Modulos/GESTALO/Configuracion/alojamiento_habilitar.php', 'habilitar'],
+                    ['Actualizar datos', null, '../Modulos/GESTALO/Configuracion/alojamiento_actualizar.php', 'actualizar'],
+                    ['Eliminar', null, '../Modulos/GESTALO/Configuracion/alojamiento_eliminar.php', 'eliminar'],
                 ], null, 'alojamientos', $icono],
             ], null, 'mis-propiedades', $iconoPropiedades],
             ['Mi Personal', [

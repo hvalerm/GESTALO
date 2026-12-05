@@ -9,5 +9,5 @@ function empresaModulo(string $nombreModulo): array
         http_response_code(403);
         exit('No tienes acceso a esta empresa o módulo.');
     }
-    return ['id_empresa' => $idEmpresa];
+    return ['id_empresa' => $idEmpresa, 'nombre_empresa' => 'Empresa de prueba'];
 }

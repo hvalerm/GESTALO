@@ -24,7 +24,6 @@ try {
 
 // Menú: [título, icono, hijos]. Hijo: [título, hijos, página, clave, icono SVG, mensaje vacío, ID de lista].
 $menu = [];
-$itemsConfiguracion = [];
 $scriptsModulos = [];
 $definicionesModulos = [];
 $noDisponibles = [];
@@ -59,6 +58,15 @@ foreach ($modulos as $modulo) {
         if (!is_array($definicion) || !isset($definicion['principal'], $definicion['configuracion'])) {
             throw new UnexpectedValueException('Definición de menú incompleta.');
         }
+        if (!empty($definicion['configuracion'][1])) {
+            $definicion['principal'][2][] = [
+                'Configuración',
+                $definicion['configuracion'][1],
+                $definicion['configuracion'][2] ?? null,
+                $definicion['configuracion'][3] ?? 'configuracion',
+                $definicion['configuracion'][4] ?? null,
+            ];
+        }
         $definicionesModulos[] = $definicion;
     } catch (PDOException | UnexpectedValueException $e) {
         error_log('No se pudo cargar el módulo ' . $nombreModulo . ': ' . $e->getMessage());
@@ -69,12 +77,10 @@ foreach ($modulos as $modulo) {
 usort($definicionesModulos, fn(array $a, array $b): int => ($a['prioridad'] ?? 1) <=> ($b['prioridad'] ?? 1));
 foreach ($definicionesModulos as $definicion) {
     $menu[] = $definicion['principal'];
-    $itemsConfiguracion[] = $definicion['configuracion'];
     if (isset($definicion['script'])) {
         $scriptsModulos[] = $definicion['script'];
     }
 }
-$menu[] = ['Configuración', 'M3 5h4V3h2v2h12v2H9v2H7V7H3zM3 11h12V9h2v2h4v2h-4v2h-2v-2H3zM3 17h6v-2h2v2h10v2H11v2H9v-2H3z', $itemsConfiguracion, null, 'configuracion'];
 $menu[] = ['Soporte', 'M12 2a10 10 0 0 0-10 10v6h6v-8H4a8 8 0 0 1 16 0h-4v8h4a4 4 0 0 1-4 4h-4v2h4a6 6 0 0 0 6-6v-6A10 10 0 0 0 12 2z', [
     ['Contacto'], ['Enviar Correo'],
 ]];
@@ -279,7 +285,7 @@ if (!isset($validas[$actual])) {
             <strong><?= $h($actual !== '' ? implode(' › ', $validas[$actual]) : 'Administrar Alojamiento') ?></strong>
         </header>
         <main class="content">
-            <p style="margin-bottom: 16px; color: #526977;">Vista previa local con datos ficticios. No se guardan reservas.</p>
+            <p style="margin-bottom: 16px; color: #526977;">Vista previa local con datos ficticios. Los cambios son temporales.</p>
             <?php if ($actual && isset($paginas[$actual])): ?>
                 <iframe class="embebida" allow="camera" title="<?= $h(end($validas[$actual])) ?>" src="<?= $h($paginas[$actual] . (str_contains($paginas[$actual], '?') ? '&' : '?') . 'embed=1') ?>"></iframe>
             <?php else: ?>

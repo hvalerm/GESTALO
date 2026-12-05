@@ -14,6 +14,10 @@ Cada pagina valida el parametro empresa con empresaModulo, sin cambiar la
 empresa de otras pestanas. Se siguen rechazando cuentas y empresas
 deshabilitadas o no vinculadas.
 
+La estructura visible es Empresa > Modulo > Configuracion > opciones.
+Configuracion pertenece a cada modulo y no existe un submenu general que
+agrupa las configuraciones de todos los modulos.
+
 Esta instalacion consulta las bases empresas y gestalo en el servidor
 configurado mediante variables de entorno. La conexion MySQL solicita TLS,
 pero no verifica el certificado del servidor. No requiere un archivo CA.
@@ -23,6 +27,8 @@ El usuario de base de datos debe tener los permisos necesarios, incluidos
 los de escritura sobre empresas.intentos_login para el control de acceso.
 El login y la consulta de datos usan la base real; el calendario aun no
 guarda reservas. Las secciones sin pagina estan en construccion.
+La aclaracion sobre reservas se muestra dentro del calendario, no como aviso
+general en todos los accesos del panel.
 
 SEGURIDAD
 
@@ -100,7 +106,9 @@ Para construir la imagen Docker desde la raiz del proyecto, ejecutar
 docker build -f Complementos\Dockerfile .
 
 Para validar sin datos reales: php Complementos\tests\anfitrion.php y
-php Modulos\GESTALO\tests\consultas.php. El inicio de sesion autentica
+php tests\consultas.php, desde la raiz del proyecto. Las pruebas de GESTALO
+se mantienen fuera de la carpeta del modulo que se copia al anfitrion.
+El inicio de sesion autentica
 cuentas existentes de la base empresas; no crea usuarios. Las pruebas
 automaticas no verifican un inicio de sesion real ni la confianza del
 certificado en el celular.

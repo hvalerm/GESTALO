@@ -5,6 +5,65 @@ Contenido de esta etapa
 El menu declara los accesos solicitados. Los accesos sin pagina propia se
 muestran como "Seccion en construccion" en el panel anfitrion.
 
+Modulo autocontenido
+--------------------
+GESTALO conserva el contrato de modulo integrable:
+
+  Modulos/GESTALO/
+    menuLateral.php
+    Nucleo/
+    Configuracion/
+
+Nucleo contiene la logica y las utilidades propias. Configuracion contiene
+las paginas y recursos propios de ajustes; los elementos aun sin pagina deben
+seguir declarados en menuLateral.php como secciones en construccion.
+El submenu Configuracion de GESTALO no debe convertirse en un menu general
+compartido por todos los modulos. El anfitrion conserva la jerarquia
+Empresa > GESTALO > Configuracion > opcion y agrega el parametro empresa
+a las rutas embebidas de las asignaciones multiempresa.
+
+La opcion Configuracion > Mis propiedades > Inmuebles > Crear guarda
+nombreInmueble, direccionInmueble y zonaHoraria en inmuebles, vinculados a
+la empresa validada por el anfitrion. Antes, esa empresa debe tener su fila
+de correspondencia en gestalo.empresas. El nombre no puede repetirse dentro
+de la misma empresa. Las zonas se seleccionan de los
+identificadores de zona horaria disponibles en PHP. Debajo del formulario
+se muestra el listado de inmuebles de esa empresa; se puede filtrar por
+nombre, direccion y zona horaria y recargarlo con Actualizar inmuebles.
+La casilla Habilitado controla el estado guardado. Tras crear el inmueble se
+abre su ficha con los datos y el acceso Crear alojamiento para este inmueble.
+
+Inmuebles > Actualizar datos permite filtrar los nombres del combo y cargar
+un inmueble de la empresa con sus alojamientos a la derecha. Debajo permite
+editar nombre, direccion y zona horaria. Cada boton SVG de tacho limpia
+su campo. Guardar datos valida los campos y evita nombres duplicados dentro
+de la empresa sin considerar el propio inmueble como duplicado. No modifica
+el estado del inmueble ni sus alojamientos.
+
+Inmuebles > Eliminar lista y filtra los registros de la empresa. El detalle
+permite eliminar logicamente alojamientos individuales, o eliminar el inmueble
+trasladando sus alojamientos a otro inmueble de la empresa o eliminandolos
+tambien. Cada alternativa requiere confirmacion final. La operacion es atomica,
+valida permisos, CSRF y los datos confirmados bajo bloqueo, y conserva los
+registros historicos ya eliminados. No realiza borrados fisicos.
+
+Configuracion > Mis propiedades > Alojamientos > Crear y el acceso de la ficha
+usan alojamiento_crear.php. La empresa se valida en servidor; el formulario
+permite seleccionar uno de sus inmuebles no eliminados, definir el nombre y
+marcar las casillas Disponible y Habilitado.
+
+Alojamientos > Actualizar datos usa un combo filtrable para seleccionar el
+alojamiento y muestra a la derecha los alojamientos del mismo inmueble.
+Permite modificar nombre, inmueble asignado, Disponible y Habilitado.
+El boton SVG de tacho limpia el nombre. El guardado valida que el inmueble
+destino sea de la empresa y no este eliminado, sin modificar otras filas.
+
+Alojamientos > Eliminar ofrece un listado sin IDs visibles, con filtros y
+Actualizar alojamientos. Seleccionar abre la ficha y su inmueble.
+Eliminar alojamiento requiere confirmacion y cambia solo eliminado a 1,
+sin borrar fisicamente ni modificar otros alojamientos, inmuebles o registros
+relacionados. El resultado redirige al listado y se notifica una sola vez.
+
 Disponibles y Ocupados agrupan los alojamientos habilitados y no eliminados
 por inmueble habilitado y no eliminado. Se usa el campo disponible del
 alojamiento: 1 es disponible y 0 es ocupado. Un inmueble con ambos tipos
@@ -77,8 +136,20 @@ Instalacion
 
 Pruebas
 -------
-Desde la carpeta del modulo ejecutar php tests/consultas.php con PDO SQLite
-disponible. En el proyecto independiente, php Complementos/tests/menu_multiempresa.php
+Las pruebas se mantienen en tests, en la raiz del proyecto, fuera de la
+carpeta Modulos/GESTALO que se copia al sistema anfitrion.
+Ejecutar los siguientes comandos desde la raiz del proyecto:
+
+php tests\confirmaciones.php verifica los flujos de confirmacion,
+cancelacion, integridad, expiracion, revalidacion y ausencia de escrituras
+antes de aceptar. Las acciones de base de datos requieren el popup; limpiar
+campos no lo requiere. Sus resultados usan una notificacion inferior.
+php tests\eliminaciones.php comprueba eliminacion individual, cascada, traslado,
+aislamiento por empresa, preservacion de datos, cambios concurrentes y rollback
+con SQLite en memoria, sin conectarse a la base de produccion.
+
+Ejecutar php tests\consultas.php con PDO SQLite disponible.
+En el proyecto independiente, php Complementos\tests\menu_multiempresa.php
 verifica el menu con la vista previa y datos ficticios. Tambien se probaron
 copias aisladas del panel y la autorizacion del anfitrion con SQLite.
 Falta validar la integracion instalada con cuentas de prueba del anfitrion.

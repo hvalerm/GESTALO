@@ -1,5 +1,11 @@
 <?php
 
+function gestaloDirectorioUtil(): string
+{
+    $raiz = dirname(__DIR__, 4);
+    return is_dir($raiz . '/util') ? $raiz . '/util' : $raiz . '/Complementos/util';
+}
+
 function getGestaloPDO(): PDO
 {
     static $pdo = null;
