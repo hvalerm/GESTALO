@@ -70,7 +70,7 @@ $h = static fn(string $texto): string => htmlspecialchars($texto, ENT_QUOTES | E
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Iniciar sesión | OpenDoors</title>
+    <title>Iniciar sesión | SIM (Sistema Integrado Modular)</title>
     <link rel="icon" type="image/png" href="ElementosVistaBasica/img/SIM.png">
     <style>
         * { box-sizing: border-box; }
@@ -86,7 +86,7 @@ $h = static fn(string $texto): string => htmlspecialchars($texto, ENT_QUOTES | E
 </head>
 <body>
     <main>
-        <h1>OpenDoors</h1>
+        <h1>SIM (Sistema Integrado Modular)</h1>
         <p>Inicia sesión para continuar.</p>
         <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
         <form method="post" action="/Complementos/login.php">

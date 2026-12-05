@@ -13,6 +13,7 @@ GESTALO conserva el contrato de modulo integrable:
     menuLateral.php
     Nucleo/
     Configuracion/
+    img/SIM.png
 
 Nucleo contiene la logica y las utilidades propias. Configuracion contiene
 las paginas y recursos propios de ajustes; los elementos aun sin pagina deben
@@ -21,6 +22,11 @@ El submenu Configuracion de GESTALO no debe convertirse en un menu general
 compartido por todos los modulos. El anfitrion conserva la jerarquia
 Empresa > GESTALO > Configuracion > opcion y agrega el parametro empresa
 a las rutas embebidas de las asignaciones multiempresa.
+
+Todas las paginas del modulo usan img/SIM.png como favicon. La imagen viaja
+con el modulo al copiarlo al anfitrion, sin depender de rutas de la vista
+previa. Mantenerla igual a Complementos/ElementosVistaBasica/img/SIM.png
+y a la copia del modulo en la vista previa cuando se cambie el icono.
 
 La opcion Configuracion > Mis propiedades > Inmuebles > Crear guarda
 nombreInmueble, direccionInmueble y zonaHoraria en inmuebles, vinculados a

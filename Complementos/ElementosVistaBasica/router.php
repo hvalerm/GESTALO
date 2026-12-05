@@ -17,6 +17,7 @@ $permitidas = [
     '/Complementos/ElementosVistaBasica/Modulos/GESTALO/Configuracion/alojamiento_eliminar_detalle.php' => __DIR__ . '/Modulos/GESTALO/Configuracion/alojamiento_eliminar_detalle.php',
     '/Complementos/ElementosVistaBasica/Modulos/GESTALO/Nucleo/calendario.js' => __DIR__ . '/Modulos/GESTALO/Nucleo/calendario.js',
     '/Complementos/ElementosVistaBasica/Modulos/GESTALO/Nucleo/calendario.css' => __DIR__ . '/Modulos/GESTALO/Nucleo/calendario.css',
+    '/Complementos/ElementosVistaBasica/Modulos/GESTALO/img/SIM.png' => __DIR__ . '/Modulos/GESTALO/img/SIM.png',
     '/Complementos/ElementosVistaBasica/img/OpenDoors.png' => __DIR__ . '/img/OpenDoors.png',
     '/Complementos/ElementosVistaBasica/img/SIM.png' => __DIR__ . '/img/SIM.png',
 ];

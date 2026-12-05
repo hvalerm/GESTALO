@@ -49,6 +49,7 @@ session_write_close();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Calendario | GESTALO</title>
+    <link rel="icon" type="image/png" href="../img/SIM.png">
     <link rel="stylesheet" href="calendario.css">
 </head>
 <body>

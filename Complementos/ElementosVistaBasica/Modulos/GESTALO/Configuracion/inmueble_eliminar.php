@@ -46,6 +46,7 @@ if ($error === '') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Eliminar inmuebles | GESTALO</title>
+    <link rel="icon" type="image/png" href="../img/SIM.png">
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; padding: 24px; background: #f2f5f7; color: #1b2a35; font: 16px 'Segoe UI', Roboto, Arial, sans-serif; }
