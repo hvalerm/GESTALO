@@ -80,9 +80,10 @@ Configuracion/util/tarifa.php comparte los controles entre los cuatro formulario
 Tras crear un alojamiento se conservan moneda y precio visibles y bloqueados.
 Nuevo alojamiento tambien vacia esos campos.
 
-Configuracion > Plataformas > Elegir permite seleccionar varias plataformas
+Configuracion > Mis plataformas > Elegir permite seleccionar varias plataformas
 del catalogo para la empresa y desmarcarlas posteriormente. El cambio se
 confirma y guarda atomicamente; desmarcar conserva el vinculo deshabilitado.
+El filtro por nombre y su tacho SVG no modifican las plataformas seleccionadas.
 
 Inmuebles > Actualizar datos permite filtrar los nombres del combo y cargar
 un inmueble de la empresa con sus alojamientos a la derecha. Debajo permite

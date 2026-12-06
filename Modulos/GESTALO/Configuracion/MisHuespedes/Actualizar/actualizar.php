@@ -54,7 +54,6 @@ try {
                         is_string($_POST['apellidos'] ?? null) ? $_POST['apellidos'] : '',
                         is_string($_POST['tipoDocumento'] ?? null) ? $_POST['tipoDocumento'] : '',
                         is_string($_POST['numeroDocumento'] ?? null) ? $_POST['numeroDocumento'] : '',
-                        is_string($_POST['paisEmisorDocumento'] ?? null) ? $_POST['paisEmisorDocumento'] : '',
                         is_string($_POST['fechaNacimiento'] ?? null) ? $_POST['fechaNacimiento'] : null,
                         is_string($_POST['nacionalidad'] ?? null) ? $_POST['nacionalidad'] : null,
                         is_string($_POST['telefono'] ?? null) ? $_POST['telefono'] : null,
@@ -73,7 +72,7 @@ try {
     }
     if ($huesped !== null) {
         $datos = $huesped;
-        foreach (['nombres', 'apellidos', 'tipoDocumento', 'numeroDocumento', 'paisEmisorDocumento',
+        foreach (['nombres', 'apellidos', 'tipoDocumento', 'numeroDocumento',
                   'fechaNacimiento', 'nacionalidad', 'telefono', 'correo', 'direccion'] as $campo) {
             if ($metodo === 'POST' && is_string($_POST[$campo] ?? null)) {
                 $datos[$campo] = $_POST[$campo];
@@ -137,7 +136,6 @@ if ($error !== '') $confirmacion['pendiente'] = null;
                 <label>Apellidos<input name="apellidos" maxlength="100" required value="<?= $h($datos['apellidos']) ?>"></label>
                 <label>Tipo de documento<input name="tipoDocumento" maxlength="30" required value="<?= $h($datos['tipoDocumento']) ?>"></label>
                 <label>Número de documento<input name="numeroDocumento" maxlength="30" required value="<?= $h($datos['numeroDocumento']) ?>"></label>
-                <label>País emisor (ISO 2)<input name="paisEmisorDocumento" maxlength="2" pattern="[A-Za-z]{2}" required value="<?= $h($datos['paisEmisorDocumento']) ?>"></label>
                 <label>Fecha de nacimiento<input name="fechaNacimiento" type="date" value="<?= $h($datos['fechaNacimiento']) ?>"></label>
                 <label>Nacionalidad (ISO 2)<input name="nacionalidad" maxlength="2" pattern="[A-Za-z]{2}" value="<?= $h($datos['nacionalidad']) ?>"></label>
                 <label>Teléfono<input name="telefono" maxlength="30" value="<?= $h($datos['telefono']) ?>"></label>

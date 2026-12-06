@@ -22,7 +22,7 @@ $confirmacion = gestaloLeerDecision('huesped_crear', $idEmpresa, $_SESSION['csrf
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_huesped_creado'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_huesped_creado'][$idEmpresa]);
-$campos = ['nombres', 'apellidos', 'tipoDocumento', 'numeroDocumento', 'paisEmisorDocumento',
+$campos = ['nombres', 'apellidos', 'tipoDocumento', 'numeroDocumento',
     'fechaNacimiento', 'nacionalidad', 'telefono', 'correo', 'direccion'];
 $datos = [];
 foreach ($campos as $campo) {
@@ -40,7 +40,7 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                 if (!$confirmacion['sinCambios']) {
                     $datosValidados = gestaloValidarDatosHuesped(
                         $idEmpresa, $datos['nombres'], $datos['apellidos'], $datos['tipoDocumento'],
-                        $datos['numeroDocumento'], $datos['paisEmisorDocumento'], $datos['fechaNacimiento'],
+                        $datos['numeroDocumento'], $datos['fechaNacimiento'],
                         $datos['nacionalidad'], $datos['telefono'], $datos['correo'], $datos['direccion']
                     );
                     gestaloCrearHuesped($pdo, $idEmpresa, $datosValidados);
@@ -107,7 +107,6 @@ if ($error !== '') {
             <label>Apellidos<input name="apellidos" maxlength="100" required value="<?= $h($datos['apellidos']) ?>"></label>
             <label>Tipo de documento<input name="tipoDocumento" maxlength="30" required value="<?= $h($datos['tipoDocumento']) ?>"></label>
             <label>Número de documento<input name="numeroDocumento" maxlength="30" required value="<?= $h($datos['numeroDocumento']) ?>"></label>
-            <label>País emisor (ISO 2)<input name="paisEmisorDocumento" maxlength="2" pattern="[A-Za-z]{2}" required value="<?= $h($datos['paisEmisorDocumento']) ?>"></label>
             <label>Fecha de nacimiento<input name="fechaNacimiento" type="date" value="<?= $h($datos['fechaNacimiento']) ?>"></label>
             <label>Nacionalidad (ISO 2)<input name="nacionalidad" maxlength="2" pattern="[A-Za-z]{2}" value="<?= $h($datos['nacionalidad']) ?>"></label>
             <label>Teléfono<input name="telefono" maxlength="30" value="<?= $h($datos['telefono']) ?>"></label>

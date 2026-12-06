@@ -99,6 +99,12 @@ if ($error !== '') {
         fieldset { border: 1px solid #dce4e8; border-radius: 8px; padding: 16px; }
         legend { font-weight: 600; }
         .opcion { display: block; padding: 8px 0; overflow-wrap: anywhere; }
+        .opcion[hidden] { display: none; }
+        .filtro-etiqueta { display: block; margin: 0 0 7px; font-weight: 600; }
+        .filtro-plataformas { display: flex; gap: 8px; margin-bottom: 18px; }
+        .filtro-plataformas input { flex: 1; min-width: 0; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
+        .filtro-plataformas button { margin: 0; padding: 11px; background: #b52b2b; }
+        .filtro-plataformas svg { display: block; width: 22px; height: 22px; }
         input[type=checkbox] { width: 18px; height: 18px; vertical-align: middle; margin-right: 8px; }
         button { margin-top: 20px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         button:hover { filter: brightness(.9); }
@@ -119,19 +125,57 @@ if ($error !== '') {
         <form method="post">
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+            <div id="controles-filtro" hidden>
+                <label class="filtro-etiqueta" for="filtro-plataformas">Filtrar plataformas</label>
+                <div class="filtro-plataformas">
+                    <input id="filtro-plataformas" type="search" maxlength="50" autocomplete="off" aria-controls="lista-plataformas">
+                    <button id="limpiar-filtro-plataformas" type="button" title="Borrar filtro" aria-label="Borrar filtro">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+                    </button>
+                </div>
+            </div>
             <fieldset>
                 <legend>Plataformas disponibles</legend>
+                <div id="lista-plataformas">
                 <?php foreach ($plataformas as $plataforma): ?>
                     <label class="opcion">
                         <input type="checkbox" name="plataformas[]" value="<?= $h($plataforma['idPlataforma']) ?>"<?= in_array($plataforma['idPlataforma'], $seleccion, true) ? ' checked' : '' ?>>
                         <?= $h($plataforma['nombrePlataforma']) ?>
                     </label>
                 <?php endforeach; ?>
+                </div>
+                <p id="sin-resultados-plataformas" role="status" hidden>No hay plataformas que coincidan con el filtro.</p>
             </fieldset>
             <button type="submit">Guardar plataformas</button>
         </form>
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<script>
+    const filtroPlataformas = document.getElementById('filtro-plataformas');
+    if (filtroPlataformas) {
+        const opcionesPlataformas = Array.from(document.querySelectorAll('#lista-plataformas .opcion'));
+        const sinResultados = document.getElementById('sin-resultados-plataformas');
+        const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+        document.getElementById('controles-filtro').hidden = false;
+        filtroPlataformas.addEventListener('input', () => {
+            const texto = normalizar(filtroPlataformas.value.trim());
+            let visibles = 0;
+            opcionesPlataformas.forEach(opcion => {
+                opcion.hidden = !normalizar(opcion.textContent).includes(texto);
+                if (!opcion.hidden) visibles++;
+            });
+            sinResultados.hidden = visibles !== 0;
+        });
+        filtroPlataformas.addEventListener('keydown', evento => {
+            if (evento.key === 'Enter') evento.preventDefault();
+        });
+        document.getElementById('limpiar-filtro-plataformas').addEventListener('click', () => {
+            filtroPlataformas.value = '';
+            filtroPlataformas.dispatchEvent(new Event('input', { bubbles: true }));
+            filtroPlataformas.focus();
+        });
+    }
+</script>
 </body>
 </html>

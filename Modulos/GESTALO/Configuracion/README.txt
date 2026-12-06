@@ -99,12 +99,17 @@ gestalo.empresas. Cada pagina privada valida requerirSesion(), la empresa y la
 habilitacion exacta de GESTALO mediante empresaModulo('GESTALO'). Las paginas
 embebidas conservan embed=1 en sus enlaces y redirecciones.
 
-Plataformas/Elegir/elegir.php muestra el catalogo global y permite marcar o
+Mis plataformas > Elegir usa Plataformas/Elegir/elegir.php, muestra el catalogo
+global y permite marcar o
 desmarcar varias plataformas para la empresa. Guardar exige confirmacion;
 cancelar no escribe. Las seleccionadas nuevas se vinculan habilitadas y las
 desmarcadas se deshabilitan sin borrar el vinculo. El guardado vuelve a
 validar la seleccion y los datos confirmados en una transaccion con bloqueo.
 El catalogo global no se edita desde este acceso.
+El filtro de texto busca por nombre sin distinguir mayusculas ni acentos;
+el tacho SVG lo limpia sin cambiar las casillas seleccionadas. Las opciones
+ocultas conservan su seleccion al guardar. Sin JavaScript se muestra el
+catalogo completo sin el control de filtro.
 
 MisPropiedades/Inmuebles/Habilitar/habilitar.php muestra la empresa, los filtros y el listado de sus
 inmuebles. Cada fila no eliminada permite Habilitar (verde) o Deshabilitar
@@ -147,10 +152,10 @@ Configuracion > Mis huespedes implementa Crear, Actualizar datos y
 Vetar/Permitir. Las paginas siguen la jerarquia
 Configuracion/MisHuespedes/{Crear,Actualizar,Vetar}/.
 
-Crear huesped exige nombres, apellidos, tipo y numero de documento y pais
-emisor mediante codigo ISO de dos letras. Fecha de nacimiento, nacionalidad,
-telefono, correo y direccion son opcionales salvo que el dato enviado exceda
-su longitud o tenga formato invalido. Vetado inicia en falso.
+Crear huesped exige nombres, apellidos, tipo y numero de documento. Fecha de
+nacimiento, nacionalidad, telefono, correo y direccion son opcionales salvo
+que el dato enviado exceda su longitud o tenga formato invalido. Vetado inicia
+en falso.
 
 Actualizar datos muestra un combo de huespedes de la empresa y permite editar
 todos los campos salvo vetado. Guardar datos conserva el identificador,

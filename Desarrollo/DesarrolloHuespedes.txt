@@ -36,6 +36,17 @@ Cambios realizados
 - Diagnostico de errores al abrir los accesos: las tres paginas usaban rutas
   relativas heredadas de paginas mas anidadas; require_once y favicon no
   resolvian en Configuracion/MisHuespedes.
+- Releida la tabla huespedes del SQL oficial: paisEmisorDocumento ya no existe.
+  La adaptacion afecta solo la vista y el codigo del acceso Huespedes; no se
+  modificara la estructura de tablas ni los datos del acceso Mi personal.
+- Confirmado que la vista oficial vw_gestalo_huespedes ya coincide con la nueva
+  tabla y no incluye paisEmisorDocumento.
+- Retirado paisEmisorDocumento de formularios, validacion, consultas,
+  confirmaciones, documentacion y la vista de interfaces.sql; el SQL oficial
+  ya tenia la vista actualizada y no requirio cambios.
+- No se modificaron las tablas ni las copias iniciales antiguas del esquema;
+  el README del modulo advierte que esquema.sql puede estar desactualizado y
+  no debe usarse como migracion.
 - Corregidas en Crear, Actualizar y Vetar las rutas a Nucleo/util,
   Configuracion/util/interacciones.php e img/SIM.png.
 - Verificado que todas esas rutas resuelven a archivos existentes y que las
@@ -49,14 +60,17 @@ Validaciones ejecutadas
 - No se ejecuto el servidor anfitrion para una validacion visual en navegador.
 - Verificado por script que la definicion completa de
   vw_gestalo_huespedes aparece exactamente una vez e igual en el SQL oficial
-  y en Nucleo/util/interfaces.sql.
+  y en Nucleo/util/interfaces.sql, ya sin el campo eliminado.
+- PHP valida sintaxis en consultas, confirmaciones y los tres accesos.
+- Verificado que no queden referencias a paisEmisorDocumento en el codigo,
+  paginas y README de huéspedes; la funcion de validacion devuelve los nueve
+  campos actuales de huesped.
 - Verificado que AGENTS.md contiene la regla sobre reflejar cada vista/
   procedimiento en la referencia oficial.
 - Localizado el archivo de referencia oficial en
   Estructura de base de datos/.../NuevasBD/Produccion/gestalo_prod.sql.
 - Verificado que ya contiene el bloque de vistas y procedimientos; la vista
-  de huespedes aun no estaba ahi. No se modifico ninguna tabla.
-- Incorporada vw_gestalo_huespedes al bloque de vistas del SQL de referencia.
+  de huespedes ya refleja la tabla actual. No se modifico ninguna tabla.
 - Actualizado AGENTS.md para exigir que cada vista/procedimiento nuevo o
   modificado se refleje en el SQL oficial y en interfaces.sql cuando aplique.
 - Actualizada la guia de instalacion y permisos de la cuenta de aplicacion.
@@ -65,7 +79,7 @@ Validaciones ejecutadas
 
 Estado actual
 -------------
-- Los tres accesos solicitados y su vista estan implementados en el modulo y
-  la vista tambien figura en el SQL oficial de referencia.
+- Los tres accesos solicitados usan la forma actual de huespedes; la vista
+  oficial y la de interfaces estan sincronizadas.
 - Pendiente la instalacion autorizada de interfaces en una base y la prueba
   HTTP con el anfitrion; no se ejecuto SQL contra una base real.

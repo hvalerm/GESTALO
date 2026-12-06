@@ -564,7 +564,6 @@ function gestaloValidarDatosHuesped(
     string $apellidos,
     string $tipoDocumento,
     string $numeroDocumento,
-    string $paisEmisorDocumento,
     ?string $fechaNacimiento,
     ?string $nacionalidad,
     ?string $telefono,
@@ -575,7 +574,6 @@ function gestaloValidarDatosHuesped(
     $apellidos = trim($apellidos);
     $tipoDocumento = trim($tipoDocumento);
     $numeroDocumento = trim($numeroDocumento);
-    $paisEmisorDocumento = strtoupper(trim($paisEmisorDocumento));
     $nacionalidad = $nacionalidad === null ? null : strtoupper(trim($nacionalidad));
     $telefono = $telefono === null ? null : trim($telefono);
     $correo = $correo === null ? null : trim($correo);
@@ -584,8 +582,7 @@ function gestaloValidarDatosHuesped(
     if ($idEmpresa < 1 || $nombres === '' || mb_strlen($nombres, 'UTF-8') > 100
         || $apellidos === '' || mb_strlen($apellidos, 'UTF-8') > 100
         || $tipoDocumento === '' || mb_strlen($tipoDocumento, 'UTF-8') > 30
-        || $numeroDocumento === '' || mb_strlen($numeroDocumento, 'UTF-8') > 30
-        || !preg_match('/\A[A-Z]{2}\z/', $paisEmisorDocumento)) {
+        || $numeroDocumento === '' || mb_strlen($numeroDocumento, 'UTF-8') > 30) {
         throw new InvalidArgumentException('Completa los datos obligatorios del huésped con valores válidos.');
     }
     if ($nacionalidad !== null && $nacionalidad !== '' && !preg_match('/\A[A-Z]{2}\z/', $nacionalidad)) {
@@ -628,7 +625,6 @@ function gestaloValidarDatosHuesped(
         'apellidos' => $apellidos,
         'tipoDocumento' => $tipoDocumento,
         'numeroDocumento' => $numeroDocumento,
-        'paisEmisorDocumento' => $paisEmisorDocumento,
         'fechaNacimiento' => $fechaNacimiento,
         'nacionalidad' => $nacionalidad,
         'telefono' => $telefono,
@@ -643,7 +639,7 @@ function gestaloListarHuespedes(PDO $pdo, int $idEmpresa, string $buscar = '', s
         throw new InvalidArgumentException('Los filtros de huéspedes no son válidos.');
     }
     $sql = 'SELECT idHuesped, idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
-                   paisEmisorDocumento, fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado
+                   fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado
             FROM vw_gestalo_huespedes
             WHERE idEmpresa = ?';
     $parametros = [$idEmpresa];
@@ -671,7 +667,7 @@ function gestaloBuscarHuesped(PDO $pdo, int $idEmpresa, int $idHuesped, bool $bl
     }
     $stmt = $pdo->prepare(
         'SELECT idHuesped, idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
-                paisEmisorDocumento, fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado
+                fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado
          FROM vw_gestalo_huespedes
          WHERE idEmpresa = ? AND idHuesped = ?'
         . ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '')
@@ -688,14 +684,14 @@ function gestaloCrearHuesped(PDO $pdo, int $idEmpresa, array $datos): int
         gestaloBloquearEmpresa($pdo, $idEmpresa);
         $stmt = $pdo->prepare(
             'INSERT INTO vw_gestalo_huespedes
-             (idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento, paisEmisorDocumento,
+             (idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
               fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)'
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)'
         );
         $stmt->execute([
             $idEmpresa, $datos['nombres'], $datos['apellidos'], $datos['tipoDocumento'],
-            $datos['numeroDocumento'], $datos['paisEmisorDocumento'], $datos['fechaNacimiento'],
-            $datos['nacionalidad'], $datos['telefono'], $datos['correo'], $datos['direccion'],
+            $datos['numeroDocumento'], $datos['fechaNacimiento'], $datos['nacionalidad'],
+            $datos['telefono'], $datos['correo'], $datos['direccion'],
         ]);
         $idHuesped = (int) $pdo->lastInsertId();
         $pdo->commit();
@@ -720,14 +716,13 @@ function gestaloActualizarHuesped(PDO $pdo, int $idEmpresa, int $idHuesped, arra
         $stmt = $pdo->prepare(
             'UPDATE vw_gestalo_huespedes
              SET nombres = ?, apellidos = ?, tipoDocumento = ?, numeroDocumento = ?,
-                 paisEmisorDocumento = ?, fechaNacimiento = ?, nacionalidad = ?,
-                 telefono = ?, correo = ?, direccion = ?
+                 fechaNacimiento = ?, nacionalidad = ?, telefono = ?, correo = ?, direccion = ?
              WHERE idEmpresa = ? AND idHuesped = ?'
         );
         $stmt->execute([
             $datos['nombres'], $datos['apellidos'], $datos['tipoDocumento'], $datos['numeroDocumento'],
-            $datos['paisEmisorDocumento'], $datos['fechaNacimiento'], $datos['nacionalidad'],
-            $datos['telefono'], $datos['correo'], $datos['direccion'], $idEmpresa, $idHuesped,
+            $datos['fechaNacimiento'], $datos['nacionalidad'], $datos['telefono'], $datos['correo'],
+            $datos['direccion'], $idEmpresa, $idHuesped,
         ]);
         $pdo->commit();
     } catch (Throwable $e) {
