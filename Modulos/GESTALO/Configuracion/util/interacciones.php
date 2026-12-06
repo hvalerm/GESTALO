@@ -32,12 +32,13 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
         .gestalo-dialogo button[value=todos], #gestalo-limpiar-filtro { background: #b52b2b; }
         .gestalo-dialogo button:disabled { opacity: .6; cursor: not-allowed; }
         .gestalo-notificacion { position: fixed; z-index: 1100; bottom: 20px; left: 50%; width: max-content; max-width: calc(100% - 32px); padding: 14px 20px; border-radius: 8px; background: #24743b; color: #fff; text-align: center; overflow-wrap: anywhere; pointer-events: none; animation: gestalo-aviso 4s ease-in-out forwards; }
+        .gestalo-procesando { background: #236d8e; animation: none; transform: translateX(-50%); }
         .gestalo-notificacion.cancelada { background: #b52b2b; }
         @keyframes gestalo-abrir { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         @keyframes gestalo-cerrar { to { transform: scale(.85); opacity: 0; } }
         @keyframes gestalo-aviso { 0% { transform: translate(-50%, calc(100% + 20px)); opacity: 0; } 12.5%, 87.5% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, calc(100% + 20px)); opacity: 0; visibility: hidden; } }
         @keyframes gestalo-aviso-reducido { 0%, 99% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, 0); opacity: 0; visibility: hidden; } }
-        @media (prefers-reduced-motion: reduce) { .gestalo-dialogo, .gestalo-dialogo.cerrando { animation-duration: .001s; } .gestalo-notificacion { animation-name: gestalo-aviso-reducido; } }
+        @media (prefers-reduced-motion: reduce) { .gestalo-dialogo, .gestalo-dialogo.cerrando { animation-duration: .001s; } .gestalo-notificacion:not(.gestalo-procesando) { animation-name: gestalo-aviso-reducido; } }
     </style>
     <?php if ($pendiente !== null): ?>
         <div class="gestalo-modal-fondo">
@@ -105,7 +106,18 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
     <?php if ($mensaje !== ''): ?>
         <div class="gestalo-notificacion<?= $cancelada ? ' cancelada' : '' ?>" role="status" aria-live="polite"><?= $h($mensaje) ?></div>
     <?php endif; ?>
+    <div id="gestalo-procesando" class="gestalo-notificacion gestalo-procesando" role="status" aria-live="polite" hidden>
+        Procesando, por favor espere...
+    </div>
     <script>
+        const avisoProcesandoGestalo = document.getElementById('gestalo-procesando');
+        document.addEventListener('submit', evento => {
+            if (!(evento.target instanceof HTMLFormElement)) return;
+            setTimeout(() => {
+                if (!evento.defaultPrevented) avisoProcesandoGestalo.hidden = false;
+            }, 1000);
+        }, true);
+        window.addEventListener('pageshow', () => { avisoProcesandoGestalo.hidden = true; });
         const dialogoGestalo = document.querySelector('.gestalo-dialogo');
         if (dialogoGestalo) {
             dialogoGestalo.removeAttribute('open');
@@ -163,7 +175,7 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
                 if (!cerrando) formulario.requestSubmit(cancelar);
             });
         }
-        document.querySelectorAll('.gestalo-notificacion').forEach(aviso => {
+        document.querySelectorAll('.gestalo-notificacion:not(.gestalo-procesando)').forEach(aviso => {
             aviso.addEventListener('animationend', () => aviso.remove(), { once: true });
             setTimeout(() => aviso.remove(), 4000);
         });

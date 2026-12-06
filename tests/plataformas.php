@@ -90,4 +90,34 @@ comprobarPlataformas((int) $pdo->query('SELECT COUNT(*) FROM empresas_plataforma
 comprobarPlataformas((int) $pdo->query('SELECT COUNT(*) FROM empresas_plataformas WHERE idEmpresa = 2 AND habilitado = 1')->fetchColumn() === 1,
     'Desmarcar todas afectó otra empresa.');
 
+$pdo->exec("INSERT INTO plataformas VALUES (4, 'Directo')");
+$pdo->exec('INSERT INTO empresas_plataformas VALUES (1, 4, 1), (2, 4, 0)');
+$_POST = ['plataformas' => ['1'], 'csrf' => $csrf];
+$estado = gestaloLeerDecision('plataformas_elegir', 1, $csrf);
+gestaloConfirmarProcesamiento($estado, $pdo, 'plataformas_elegir', 1, 'Empresa');
+comprobarPlataformas(str_contains($estado['pendiente']['detalles'][1]['nuevo'], 'Directo'),
+    'La confirmación no muestra la selección conservada de Directo.');
+$_POST = ['csrf' => $csrf, 'gestalo_token' => $estado['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
+$aceptada = gestaloLeerDecision('plataformas_elegir', 1, $csrf);
+comprobarPlataformas(gestaloConfirmarProcesamiento($aceptada, $pdo, 'plataformas_elegir', 1, 'Empresa'),
+    'No se confirmó la selección con Directo.');
+gestaloGuardarPlataformas($pdo, 1, $_POST['plataformas'], $aceptada['antes']);
+comprobarPlataformas((int) $pdo->query('SELECT habilitado FROM empresas_plataformas WHERE idEmpresa = 1 AND idPlataforma = 4')->fetchColumn() === 1,
+    'Guardar otras plataformas deshabilitó Directo.');
+gestaloGuardarPlataformas($pdo, 2, [], gestaloListarPlataformas($pdo, 2));
+comprobarPlataformas((int) $pdo->query('SELECT habilitado FROM empresas_plataformas WHERE idEmpresa = 2 AND idPlataforma = 4')->fetchColumn() === 0,
+    'Guardar modificó Directo deshabilitado.');
+foreach ([1, 2] as $empresa) {
+    try {
+        gestaloGuardarPlataformas($pdo, $empresa, ['4'], gestaloListarPlataformas($pdo, $empresa));
+        throw new RuntimeException('Acepta manipular Directo en la selección.');
+    } catch (InvalidArgumentException $e) {
+        comprobarPlataformas(!$pdo->inTransaction(), 'Una selección alterada dejó abierta la transacción.');
+    }
+}
+$pdo->exec('INSERT INTO empresas VALUES (3)');
+gestaloGuardarPlataformas($pdo, 3, [], gestaloListarPlataformas($pdo, 3));
+comprobarPlataformas((int) $pdo->query('SELECT COUNT(*) FROM empresas_plataformas WHERE idEmpresa = 3 AND idPlataforma = 4')->fetchColumn() === 0,
+    'Guardar creó un vínculo inexistente para Directo.');
+
 echo "Pruebas de plataformas correctas.\n";

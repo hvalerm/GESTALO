@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../../../Nucleo/util/db.php';
 require_once __DIR__ . '/../../../Nucleo/util/consultas.php';
 require_once __DIR__ . '/../../util/interacciones.php';
+require_once __DIR__ . '/../../util/documento.php';
+require_once __DIR__ . '/../../util/nacionalidad.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -41,6 +43,15 @@ try {
             $error = 'El huésped no existe o no pertenece a esta empresa.';
         }
     }
+    if ($huesped !== null) {
+        $datos = $huesped;
+        foreach (['nombres', 'apellidos', 'tipoDocumento', 'numeroDocumento',
+                  'fechaNacimiento', 'nacionalidad', 'telefono', 'correo', 'direccion'] as $campo) {
+            if ($metodo === 'POST' && is_string($_POST[$campo] ?? null)) {
+                $datos[$campo] = $_POST[$campo];
+            }
+        }
+    }
     if ($metodo === 'POST' && $huesped !== null && !$confirmacion['cancelada'] && $error === '') {
         if (!is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
             http_response_code(403);
@@ -58,7 +69,9 @@ try {
                         is_string($_POST['nacionalidad'] ?? null) ? $_POST['nacionalidad'] : null,
                         is_string($_POST['telefono'] ?? null) ? $_POST['telefono'] : null,
                         is_string($_POST['correo'] ?? null) ? $_POST['correo'] : null,
-                        is_string($_POST['direccion'] ?? null) ? $_POST['direccion'] : null
+                        is_string($_POST['direccion'] ?? null) ? $_POST['direccion'] : null,
+                        $huesped['tipoDocumento'],
+                        $huesped['nacionalidad']
                     );
                     gestaloActualizarHuesped($pdo, $idEmpresa, $idHuesped, $datosValidados);
                 }
@@ -67,15 +80,6 @@ try {
                 if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
                 header('Location: actualizar.php?' . http_build_query($parametros), true, 303);
                 exit;
-            }
-        }
-    }
-    if ($huesped !== null) {
-        $datos = $huesped;
-        foreach (['nombres', 'apellidos', 'tipoDocumento', 'numeroDocumento',
-                  'fechaNacimiento', 'nacionalidad', 'telefono', 'correo', 'direccion'] as $campo) {
-            if ($metodo === 'POST' && is_string($_POST[$campo] ?? null)) {
-                $datos[$campo] = $_POST[$campo];
             }
         }
     }
@@ -124,7 +128,7 @@ if ($error !== '') $confirmacion['pendiente'] = null;
                 </option>
             <?php endforeach; ?>
         </select>
-        <button type="submit">Cargar huésped</button>
+        <noscript><button type="submit">Cargar huésped</button></noscript>
     </form>
     <?php if ($huesped !== null): ?>
         <form method="post">
@@ -134,10 +138,8 @@ if ($error !== '') $confirmacion['pendiente'] = null;
             <div class="cuadricula">
                 <label>Nombres<input name="nombres" maxlength="100" required value="<?= $h($datos['nombres']) ?>"></label>
                 <label>Apellidos<input name="apellidos" maxlength="100" required value="<?= $h($datos['apellidos']) ?>"></label>
-                <label>Tipo de documento<input name="tipoDocumento" maxlength="30" required value="<?= $h($datos['tipoDocumento']) ?>"></label>
-                <label>Número de documento<input name="numeroDocumento" maxlength="30" required value="<?= $h($datos['numeroDocumento']) ?>"></label>
-                <label>Fecha de nacimiento<input name="fechaNacimiento" type="date" value="<?= $h($datos['fechaNacimiento']) ?>"></label>
-                <label>Nacionalidad (ISO 2)<input name="nacionalidad" maxlength="2" pattern="[A-Za-z]{2}" value="<?= $h($datos['nacionalidad']) ?>"></label>
+                <?php gestaloCamposDocumento($datos['tipoDocumento'] ?? '', $datos['numeroDocumento'], $huesped['tipoDocumento']); ?>
+                <?php gestaloCamposNacionalidadNacimiento($datos['nacionalidad'] ?? null, $datos['fechaNacimiento'], $huesped['nacionalidad']); ?>
                 <label>Teléfono<input name="telefono" maxlength="30" value="<?= $h($datos['telefono']) ?>"></label>
                 <label>Correo<input name="correo" type="email" maxlength="254" value="<?= $h($datos['correo']) ?>"></label>
             </div>
@@ -149,5 +151,11 @@ if ($error !== '') $confirmacion['pendiente'] = null;
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
+<script>
+    const selectorHuesped = document.getElementById('idHuesped');
+    selectorHuesped.addEventListener('change', () => {
+        if (selectorHuesped.value !== '') selectorHuesped.form.requestSubmit();
+    });
+</script>
 </body>
 </html>

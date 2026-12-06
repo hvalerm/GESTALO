@@ -23,8 +23,8 @@ SELECT idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, tipoMoneda,
 FROM alojamientos;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias AS
-SELECT idEstancia, idEmpresa, idAlojamiento, idHuespedTitular, checkIn,
-       checkOut, estado
+SELECT idEstancia, idEmpresa, idAlojamiento, idHuespedTitular, previstoCheckIn,
+       previstoCheckOut, checkIn, checkOut, estado
 FROM estancias;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_plataformas AS
@@ -34,6 +34,12 @@ FROM plataformas;
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_empresas_plataformas AS
 SELECT idEmpresa, idPlataforma, habilitado
 FROM empresas_plataformas;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_empresas_plataformas_configuracion AS
+SELECT idConfiguracion, idEmpresa, idPlataforma, modalidadCobro, porcentaje,
+       monto, moneda, frecuenciaCobro, metodoPagoCargo, referenciaPagoExterna,
+       vigenteDesde, vigenteHasta, condiciones
+FROM empresas_plataformas_configuracion;
 
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_huespedes AS
 SELECT idHuesped, idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,

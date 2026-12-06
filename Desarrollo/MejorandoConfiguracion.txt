@@ -1,0 +1,135 @@
+Submenu: GESTALO > Empresa > Configuracion
+Fecha: 2026-12-06
+Objetivo inicial: mostrar un engranaje como icono del acceso Configuracion.
+Alcance ampliado: asignar un SVG apropiado a cada acceso de todo el menu GESTALO,
+incluyendo menu principal y Configuracion.
+
+Estado inicial
+--------------
+- Revisados Desarrollo/README.txt, Modulos/GESTALO/README.txt,
+  Modulos/GESTALO/Configuracion/README.txt y los README de Complementos.
+- El menu se genera desde Modulos/GESTALO/menuLateral.php. El submenu
+  configuracion reutiliza actualmente el icono principal de alojamiento.
+- El anfitrion toma el icono definido por el modulo; no requiere cambios.
+- Hay cambios previos del usuario en Desarrollo/DesarrolloPlataformas.txt,
+  Modulos/GESTALO/Nucleo/util/confirmaciones.php,
+  Modulos/GESTALO/Nucleo/util/interfaces.sql,
+  Modulos/GESTALO/Nucleo/util/plataformas.php,
+  Modulos/GESTALO/menuLateral.php, tests/mysql_prueba.php y archivos
+  relacionados de Configurar/tests. No se modificaran como parte de esta tarea,
+  salvo integrar el cambio solicitado de icono en menuLateral.php.
+
+Pendiente
+---------
+- Modificado Modulos/GESTALO/menuLateral.php para que el acceso principal
+  Configuracion use un SVG de engranaje y no el icono de alojamiento.
+- Documentado el icono independiente en Modulos/GESTALO/Configuracion/README.txt.
+- php -l Modulos\GESTALO\menuLateral.php: sin errores de sintaxis.
+- La inspeccion del diff confirma que el icono del menu Configuracion se
+  independiza; las modificaciones preexistentes del usuario permanecen.
+- git diff --check para los archivos de esta tarea: correcto.
+- El estado final tambien muestra cambios en Modulos/GESTALO/README.txt y en
+  otros archivos del modulo, pruebas y desarrollo; se conservaron intactos.
+
+Completado
+----------
+El acceso principal Configuracion tiene un icono SVG de engranaje separado
+del icono de alojamiento del menu principal. No se modifico el anfitrion.
+
+Nueva solicitud
+---------------
+Decision del usuario: cada acceso de todo el menu GESTALO debe tener un SVG
+apropiado. Se ampliara la implementacion a todos los elementos del menu
+principal y de Configuracion, conservando el engranaje del acceso Configuracion.
+
+Exploracion ampliada
+--------------------
+- El anfitrion solo dibuja SVG si cada elemento tiene su path en el indice 4.
+- Hay elementos sin icono en ambas ramas y en los accesos anidados de Tareas,
+  Vacaciones, Inventario y las opciones de Configuracion.
+- Los alojamientos de Disponibles/Ocupados se generan dinamicamente en
+  Nucleo/util/consultas.php; tambien requieren un icono de calendario propio.
+- Se conservaran las rutas y claves actuales del menu, incluidas las secciones
+  todavia en construccion.
+- El test de consultas actualmente exige que esos accesos dinamicos no tengan
+  icono; se cambio para verificar el icono de calendario.
+- Ya se agrego GESTALO_ICONO_CALENDARIO y se asigno a los accesos dinamicos.
+- Los accesos principales, anidados y de Configuracion tienen SVG en su quinto
+  campo; los nodos de estancias y vacaciones usan el calendario y las acciones
+  usan iconos de crear, habilitar, actualizar, eliminar, confirmar/cancelar,
+  entrada/salida y movimiento segun corresponda.
+- Actualizados los README del modulo y Configuracion para documentar la regla.
+- php -l paso en menuLateral.php, Nucleo/util/consultas.php y tests/consultas.php.
+- git diff --check paso para los archivos cambiados.
+- tests/consultas.php no pudo ejecutarse: faltan GESTALO_TEST_DB_PORT,
+  GESTALO_TEST_DB_USER y GESTALO_TEST_DB_PASS para MySQL de prueba.
+- El estado de Git contiene cambios concurrentes adicionales en estancias,
+  huespedes, plataformas y documentacion. Se conservaron y no se revirtieron.
+
+Completado
+----------
+Todo acceso del menu principal y Configuracion de GESTALO cuenta con un SVG
+apropiado, incluido cada alojamiento que se carga dinamicamente.
+
+Solicitud adicional
+-------------------
+El usuario solicita que al seleccionar un combo para editar o cargar un
+registro, este se cargue automaticamente sin pulsar Cargar. Alcance acordado:
+todos los combos de GESTALO usados para editar o cargar informacion.
+
+Exploracion
+-----------
+- Se encontraron seis combos con boton Cargar: configurar plataforma,
+  actualizar huesped, modificar/confirmar estancia, actualizar inmueble y
+  actualizar alojamiento.
+- Inmuebles y alojamientos ya enviaban el GET al cambiar seleccion mediante
+  JavaScript; se mantendra ese flujo y el boton solo como alternativa sin JS.
+- Los otros cuatro combos pasaran a cargar mediante change y conservaran
+  el boton de respaldo dentro de noscript.
+- Los seis botones Cargar ya no se muestran con JavaScript habilitado; al
+  cambiar una opcion valida, los formularios GET cargan el registro.
+- php -l paso en los seis formularios modificados y git diff --check paso.
+- Node.js no esta instalado, por lo que no se pudo ejecutar un parser externo
+  para los bloques JavaScript; se revisaron las llamadas requestSubmit.
+
+Completado
+----------
+La seleccion de plataforma, huesped, estancia, reserva, inmueble o alojamiento
+carga sus datos automaticamente. Se conserva la carga manual solo como
+alternativa cuando JavaScript esta deshabilitado.
+
+Solicitud adicional
+-------------------
+El usuario solicita mostrar «Procesando, por favor espere...» si una accion
+tarda mas de un segundo. Alcance acordado: todas las acciones de GESTALO;
+no se incluyen las acciones generales del anfitrion OpenDoors.
+
+Exploracion
+-----------
+- Las paginas de acciones llaman a Configuracion/util/interacciones.php, que
+  ya centraliza los avisos inferiores y las confirmaciones.
+- Se agregara ahi una notificacion informativa con demora de 1000 ms, vinculada
+  al submit real del formulario; los submits cancelados por confirmacion no
+  deben activarla, y los avisos de exito/error existentes se conservan.
+- Implementada la notificacion azul en interacciones.php y documentado el
+  umbral y el flujo de confirmacion en Configuracion/README.txt.
+- El aviso no se desvanece mientras la accion sigue pendiente y se oculta al
+  volver a mostrar la pagina; no se activa para submits interceptados.
+- php -l y una comprobacion de renderizado de gestaloMostrarInteracciones
+  pasaron; git diff --check paso.
+
+Correccion de aviso repetido
+---------------------------
+- El usuario observa que el aviso no reaparece en selecciones posteriores.
+- Causa identificada: la limpieza de avisos de resultado selecciona tambien
+  el aviso de procesamiento y lo elimina del DOM a los cuatro segundos,
+  incluso si esta oculto. Se excluira de esa limpieza y se comprobara el
+  comportamiento repetido, incluidos los envios cancelados.
+- Excluido el aviso de procesamiento de la limpieza de avisos temporales y
+  centrado mediante transformacion al no tener animacion.
+- Verificado en navegador con HTML generado por el helper real: tras esperar
+  mas de cuatro segundos permanece en el DOM, aparece solo despues de un
+  segundo, se oculta al volver a mostrar la pagina y reaparece en otro envio.
+  Los envios cancelados no lo muestran y el aviso de resultado se elimina.
+- php -l y git diff --check pasaron. Falta comprobar el flujo con Airbnb y
+  Booking en una sesion autenticada con datos autorizados.

@@ -194,7 +194,7 @@ if ($error !== '') {
                     <option value="<?= $h($opcion['idInmueble']) ?>" <?= (int) $opcion['idInmueble'] === $idInmueble ? 'selected' : '' ?>><?= $h($opcion['nombreInmueble']) ?></option>
                 <?php endforeach; ?>
             </select>
-            <button type="submit">Cargar inmueble</button>
+            <noscript><button type="submit">Cargar inmueble</button></noscript>
             <?php if (!$inmuebles && $error === ''): ?><p>Esta empresa no tiene inmuebles para editar.</p><?php endif; ?>
         </form>
         <section aria-labelledby="tituloAlojamientos">

@@ -76,9 +76,119 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
     $identificacion = [];
     $estadoInmueble = null;
     switch ($accion) {
+        case 'estancias_modificar':
+        case 'estancias_confirmar':
+        case 'estancias_cancelar':
+        case 'estancias_anular':
+            $idEstancia = $entero('idEstancia');
+            $actual = gestaloBuscarEstancia($pdo, $idEmpresa, $idEstancia);
+            if ($actual === null) {
+                throw new DomainException('La estancia no existe o no pertenece a esta empresa.');
+            }
+            if ($accion === 'estancias_cancelar' && !gestaloReservaCancelable($actual)) {
+                throw new DomainException('Solo se pueden cancelar reservas futuras con fechas previstas completas.');
+            }
+            if ($accion === 'estancias_anular' && !gestaloEstanciaAnulable($actual)) {
+                throw new DomainException('Solo se pueden anular estancias en curso o finalizadas.');
+            }
+            if ($accion === 'estancias_modificar') {
+                $datos = [
+                    'idEstancia' => (string) $idEstancia,
+                    'previstoCheckIn' => gestaloParsearFechaEstancia($_POST['previstoCheckIn'] ?? null, 'previsto check-in') ?? '',
+                    'previstoCheckOut' => gestaloParsearFechaEstancia($_POST['previstoCheckOut'] ?? null, 'previsto check-out') ?? '',
+                    'checkIn' => gestaloParsearFechaEstancia($_POST['checkIn'] ?? null, 'check-in') ?? '',
+                    'checkOut' => gestaloParsearFechaEstancia($_POST['checkOut'] ?? null, 'check-out') ?? '',
+                ];
+                gestaloValidarRangoEstancia($datos['previstoCheckIn'] ?: null, $datos['previstoCheckOut'] ?: null, 'previsto');
+                gestaloValidarRangoEstancia($datos['checkIn'] ?: null, $datos['checkOut'] ?: null, 'real');
+                if (($datos['checkOut'] !== '') && ($datos['checkIn'] === '')) {
+                    throw new InvalidArgumentException('El check-out real requiere un check-in real.');
+                }
+                $antes = [
+                    'previstoCheckIn' => $actual['previstoCheckIn'], 'previstoCheckOut' => $actual['previstoCheckOut'],
+                    'checkIn' => $actual['checkIn'], 'checkOut' => $actual['checkOut'],
+                ];
+                $despues = [
+                    'previstoCheckIn' => $datos['previstoCheckIn'] ?: null,
+                    'previstoCheckOut' => $datos['previstoCheckOut'] ?: null,
+                    'checkIn' => $datos['checkIn'] ?: null,
+                    'checkOut' => $datos['checkOut'] ?: null,
+                ];
+                $detalles = [
+                    ['etiqueta' => 'Estancia', 'nuevo' => (string) $idEstancia],
+                    ['etiqueta' => 'Previsto check-in', 'anterior' => $antes['previstoCheckIn'] ?: 'No definido', 'nuevo' => $despues['previstoCheckIn'] ?: 'No definido'],
+                    ['etiqueta' => 'Previsto check-out', 'anterior' => $antes['previstoCheckOut'] ?: 'No definido', 'nuevo' => $despues['previstoCheckOut'] ?: 'No definido'],
+                    ['etiqueta' => 'Check-in real', 'anterior' => $antes['checkIn'] ?: 'No definido', 'nuevo' => $despues['checkIn'] ?: 'No definido'],
+                    ['etiqueta' => 'Check-out real', 'anterior' => $antes['checkOut'] ?: 'No definido', 'nuevo' => $despues['checkOut'] ?: 'No definido'],
+                ];
+                return ['datos' => $datos, 'antes' => $antes, 'titulo' => 'Modificar estancia',
+                    'detalles' => $detalles, 'sinCambios' => $antes === $despues];
+            }
+            $acciones = [
+                'estancias_confirmar' => ['titulo' => 'Confirmar reserva', 'estado' => 'en curso', 'datos' => []],
+                'estancias_cancelar' => ['titulo' => 'Cancelar reserva', 'estado' => 'cancelada', 'datos' => []],
+                'estancias_anular' => ['titulo' => 'Anular estancia', 'estado' => 'anulada', 'datos' => []],
+            ];
+            $configuracion = $acciones[$accion];
+            $datos = ['idEstancia' => (string) $idEstancia];
+            return [
+                'datos' => $datos,
+                'antes' => ['estado' => $actual['estado']],
+                'titulo' => $configuracion['titulo'],
+                'sinCambios' => $actual['estado'] === $configuracion['estado'],
+                'detalles' => [
+                    ['etiqueta' => 'Estancia', 'nuevo' => (string) $idEstancia],
+                    ['etiqueta' => 'Alojamiento', 'nuevo' => $actual['nombreAlojamiento']],
+                    ['etiqueta' => 'Huésped', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
+                    ...($accion === 'estancias_cancelar' ? [
+                        ['etiqueta' => 'Previsto check-in', 'nuevo' => $actual['previstoCheckIn']],
+                        ['etiqueta' => 'Previsto check-out', 'nuevo' => $actual['previstoCheckOut']],
+                    ] : []),
+                    ...($accion === 'estancias_anular' ? [
+                        ['etiqueta' => 'Check-in real', 'nuevo' => $actual['checkIn'] ?: 'No registrado'],
+                        ['etiqueta' => 'Check-out real', 'nuevo' => $actual['checkOut'] ?: 'Aún no registrado'],
+                    ] : []),
+                    ['etiqueta' => 'Estado', 'anterior' => $actual['estado'], 'nuevo' => $configuracion['estado']],
+                ],
+            ];
+        case 'plataforma_configurar':
+            $idPlataforma = $entero('idPlataforma');
+            $actual = gestaloDatosConfiguracionPlataforma($pdo, $idEmpresa, $idPlataforma);
+            gestaloExigirPlataformaConfigurable($actual['plataforma']);
+            $configuracion = gestaloValidarConfiguracionPlataforma($_POST);
+            $datos = ['idPlataforma' => (string) $idPlataforma];
+            foreach ($configuracion as $campo => $valor) {
+                $datos[$campo] = $valor ?? '';
+            }
+            $etiquetas = ['modalidadCobro' => 'Modalidad de cobro', 'porcentaje' => 'Porcentaje',
+                'monto' => 'Monto', 'moneda' => 'Moneda', 'frecuenciaCobro' => 'Frecuencia de cobro',
+                'metodoPagoCargo' => 'Método de pago del cargo', 'referenciaPagoExterna' => 'Referencia de pago externa',
+                'vigenteDesde' => 'Vigente desde', 'vigenteHasta' => 'Vigente hasta', 'condiciones' => 'Condiciones'];
+            $detalles = [
+                ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                ['etiqueta' => 'Plataforma', 'nuevo' => $actual['plataforma']['nombrePlataforma']],
+            ];
+            foreach ($etiquetas as $campo => $etiqueta) {
+                $detalle = ['etiqueta' => $etiqueta, 'nuevo' => $configuracion[$campo] ?? 'No aplica'];
+                if ($actual['configuracion'] !== null) {
+                    $detalle['anterior'] = $actual['configuracion'][$campo] ?? 'No aplica';
+                }
+                if ($campo === 'metodoPagoCargo') {
+                    $metodos = gestaloMetodosPagoCargo();
+                    $detalle['nuevo'] = $metodos[$detalle['nuevo']] ?? $detalle['nuevo'];
+                    if (isset($detalle['anterior'])) {
+                        $detalle['anterior'] = $metodos[$detalle['anterior']] ?? $detalle['anterior'];
+                    }
+                }
+                $detalles[] = $detalle;
+            }
+            return ['datos' => $datos, 'antes' => $actual, 'titulo' => 'Guardar configuración de plataforma',
+                'detalles' => $detalles, 'sinCambios' => $actual['configuracion'] !== null
+                    && array_intersect_key($actual['configuracion'], $configuracion) === $configuracion];
         case 'plataformas_elegir':
             $antes = gestaloListarPlataformas($pdo, $idEmpresa);
-            $ids = gestaloValidarPlataformas($_POST['plataformas'] ?? [], $antes);
+            $idsEditables = gestaloValidarPlataformas($_POST['plataformas'] ?? [], $antes);
+            $ids = gestaloCompletarSeleccionPlataformas($idsEditables, $antes);
             $anteriores = [];
             $idsAnteriores = [];
             $nuevas = [];
@@ -92,7 +202,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 }
             }
             return [
-                'datos' => ['plataformas' => array_map('strval', $ids)],
+                'datos' => ['plataformas' => array_map('strval', $idsEditables)],
                 'antes' => $antes,
                 'titulo' => 'Guardar plataformas',
                 'sinCambios' => $idsAnteriores === $ids,
@@ -122,6 +232,17 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 $etiquetas = ['vetado' => 'Estado'];
                 break;
             }
+            $tipoAnterior = null;
+            $nacionalidadAnterior = null;
+            if ($accion === 'huesped_actualizar') {
+                $id = $entero('idHuesped');
+                $actual = gestaloBuscarHuesped($pdo, $idEmpresa, $id);
+                if ($actual === null) {
+                    throw new DomainException('El huésped no existe o no pertenece a esta empresa.');
+                }
+                $tipoAnterior = $actual['tipoDocumento'];
+                $nacionalidadAnterior = $actual['nacionalidad'];
+            }
             $datosHuesped = gestaloValidarDatosHuesped(
                 $idEmpresa,
                 $texto('nombres'),
@@ -132,7 +253,9 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 array_key_exists('nacionalidad', $_POST) ? (is_string($_POST['nacionalidad']) ? $_POST['nacionalidad'] : null) : null,
                 array_key_exists('telefono', $_POST) ? (is_string($_POST['telefono']) ? $_POST['telefono'] : null) : null,
                 array_key_exists('correo', $_POST) ? (is_string($_POST['correo']) ? $_POST['correo'] : null) : null,
-                array_key_exists('direccion', $_POST) ? (is_string($_POST['direccion']) ? $_POST['direccion'] : null) : null
+                array_key_exists('direccion', $_POST) ? (is_string($_POST['direccion']) ? $_POST['direccion'] : null) : null,
+                $tipoAnterior,
+                $nacionalidadAnterior
             );
             $datos = $datosHuesped;
             $etiquetas = [
@@ -147,12 +270,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'direccion' => 'Dirección',
             ];
             if ($accion === 'huesped_actualizar') {
-                $id = $entero('idHuesped');
                 $datos['idHuesped'] = (string) $id;
-                $actual = gestaloBuscarHuesped($pdo, $idEmpresa, $id);
-                if ($actual === null) {
-                    throw new DomainException('El huésped no existe o no pertenece a esta empresa.');
-                }
                 $antes = array_intersect_key($actual, $etiquetas);
                 $identificacion = ['Huésped (ID)' => (string) $id];
                 $despues = $datosHuesped;
@@ -371,6 +489,8 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
         'inmueble_habilitar' => 'Cambiar estado del inmueble', 'alojamiento_habilitar' => 'Cambiar estado del alojamiento',
         'huesped_crear' => 'Crear huésped', 'huesped_actualizar' => 'Guardar datos del huésped',
         'huesped_vetar' => 'Cambiar estado del huésped',
+        'estancias_modificar' => 'Modificar estancia', 'estancias_confirmar' => 'Confirmar reserva',
+        'estancias_cancelar' => 'Cancelar reserva', 'estancias_anular' => 'Anular estancia',
     ];
     return [
         'datos' => $datos, 'antes' => $estadoInmueble ?? $antes, 'detalles' => $detalles,

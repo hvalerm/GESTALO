@@ -30,12 +30,12 @@ function crearBaseTemporalVistaPrevia(): PDO
     $pdo->exec('CREATE TABLE empresas (idEmpresa INT PRIMARY KEY)');
     $pdo->exec("CREATE TABLE inmuebles (idInmueble INT PRIMARY KEY AUTO_INCREMENT, idEmpresa INT NOT NULL, nombreInmueble VARCHAR(100) NOT NULL, direccionInmueble VARCHAR(255) NOT NULL DEFAULT '', zonaHoraria VARCHAR(64) NOT NULL, habilitado BOOLEAN DEFAULT 1, eliminado BOOLEAN DEFAULT 0, esAlojamiento BOOLEAN NOT NULL DEFAULT 0, fechaEliminacion DATETIME(6) NULL)");
     $pdo->exec("CREATE TABLE alojamientos (idAlojamiento INT PRIMARY KEY AUTO_INCREMENT, idEmpresa INT NOT NULL, idInmueble INT NOT NULL, nombreAlojamiento VARCHAR(100) NOT NULL, disponible BOOLEAN, habilitado BOOLEAN, eliminado BOOLEAN DEFAULT 0, descripcion VARCHAR(2500) NOT NULL DEFAULT '', tipoMoneda CHAR(3) NOT NULL DEFAULT 'PEN', precio DECIMAL(13,2) NOT NULL DEFAULT 0, fechaEliminacion DATETIME(6) NULL)");
-    $pdo->exec('CREATE TABLE estancias (idEstancia INT, idEmpresa INT, idAlojamiento INT, estado VARCHAR(20), checkIn DATETIME, checkOut DATETIME)');
+    $pdo->exec("CREATE TABLE estancias (idEstancia INT PRIMARY KEY, idEmpresa INT, idAlojamiento INT, idHuespedTitular INT, previstoCheckIn DATETIME, previstoCheckOut DATETIME, checkIn DATETIME, checkOut DATETIME, estado VARCHAR(20))");
     $pdo->exec('CREATE VIEW vw_gestalo_empresas AS SELECT idEmpresa FROM empresas');
     $pdo->exec('CREATE VIEW vw_gestalo_modulos AS SELECT em.idEmpresa, em.habilitado, em.licenciaExpira, m.nombreModulo FROM empresas_modulos em INNER JOIN modulos m ON m.idModulo = em.idModulo');
     $pdo->exec('CREATE VIEW vw_gestalo_inmuebles AS SELECT idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, esAlojamiento, eliminado, fechaEliminacion FROM inmuebles');
     $pdo->exec('CREATE VIEW vw_gestalo_alojamientos AS SELECT idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, tipoMoneda, precio, disponible, habilitado, descripcion, eliminado, fechaEliminacion FROM alojamientos');
-    $pdo->exec('CREATE VIEW vw_gestalo_estancias AS SELECT idEstancia, idEmpresa, idAlojamiento, estado, checkIn, checkOut FROM estancias');
+    $pdo->exec('CREATE VIEW vw_gestalo_estancias AS SELECT idEstancia, idEmpresa, idAlojamiento, idHuespedTitular, previstoCheckIn, previstoCheckOut, checkIn, checkOut, estado FROM estancias');
     $pdo->exec('CREATE PROCEDURE sp_gestalo_bloquear_empresa(IN p_idEmpresa INT) SELECT idEmpresa FROM empresas WHERE idEmpresa = p_idEmpresa FOR UPDATE');
     return $pdo;
 }

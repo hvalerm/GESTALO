@@ -1,7 +1,11 @@
 <?php
 require_once __DIR__ . '/monedas.php';
+require_once __DIR__ . '/documentos.php';
+require_once __DIR__ . '/nacionalidades.php';
+require_once __DIR__ . '/estancias.php';
 
 const GESTALO_ICONO_INMUEBLE = 'M2 11 12 3l10 8-1.3 1.6L20 12v9h-6v-6h-4v6H4v-9l-.7.6z';
+const GESTALO_ICONO_CALENDARIO = 'M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14zM7 11h3v3H7zm5 0h3v3h-3z';
 
 function gestaloModuloHabilitado(PDO $pdo, int $idEmpresa): bool
 {
@@ -497,6 +501,7 @@ function gestaloListasMenu(array $alojamientos, ?int $idEmpresa = null): array
             '../Modulos/GESTALO/Nucleo/calendario.php?id=' . $idAlojamiento
                 . ($idEmpresa !== null ? '&empresa=' . $idEmpresa : ''),
             'alojamiento-' . $idAlojamiento,
+            GESTALO_ICONO_CALENDARIO,
         ];
     }
 
@@ -526,7 +531,7 @@ function gestaloBuscarAlojamiento(PDO $pdo, int $idEmpresa, int $idAlojamiento):
 function gestaloReservasCalendario(PDO $pdo, int $idEmpresa, int $idAlojamiento, DateTimeZone $zona): array
 {
     $stmt = $pdo->prepare(
-        "SELECT checkIn, checkOut
+        "SELECT previstoCheckIn, previstoCheckOut, checkIn, checkOut, estado
          FROM vw_gestalo_estancias
          WHERE idEmpresa = ? AND idAlojamiento = ? AND estado IN ('reservada', 'en curso')
          ORDER BY checkIn, idEstancia"
@@ -535,8 +540,12 @@ function gestaloReservasCalendario(PDO $pdo, int $idEmpresa, int $idAlojamiento,
     $utc = new DateTimeZone('UTC');
     $reservas = [];
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $estancia) {
-        $entrada = $estancia['checkIn'];
-        $salida = $estancia['checkOut'];
+        $entrada = $estancia['estado'] === 'reservada'
+            ? $estancia['previstoCheckIn']
+            : $estancia['checkIn'];
+        $salida = $estancia['estado'] === 'reservada'
+            ? $estancia['previstoCheckOut']
+            : $estancia['checkOut'];
         if (!is_string($entrada) || !is_string($salida)) {
             throw new UnexpectedValueException('Una estancia activa no tiene fechas completas.');
         }
@@ -568,28 +577,23 @@ function gestaloValidarDatosHuesped(
     ?string $nacionalidad,
     ?string $telefono,
     ?string $correo,
-    ?string $direccion
+    ?string $direccion,
+    ?string $tipoAnterior = null,
+    ?string $nacionalidadAnterior = null
 ): array {
     $nombres = trim($nombres);
     $apellidos = trim($apellidos);
-    $tipoDocumento = trim($tipoDocumento);
+    $tipoDocumento = gestaloValidarTipoDocumento($tipoDocumento, $tipoAnterior);
     $numeroDocumento = trim($numeroDocumento);
-    $nacionalidad = $nacionalidad === null ? null : strtoupper(trim($nacionalidad));
+    $nacionalidad = gestaloValidarNacionalidad($nacionalidad, $nacionalidadAnterior);
     $telefono = $telefono === null ? null : trim($telefono);
     $correo = $correo === null ? null : trim($correo);
     $direccion = $direccion === null ? null : trim($direccion);
 
     if ($idEmpresa < 1 || $nombres === '' || mb_strlen($nombres, 'UTF-8') > 100
         || $apellidos === '' || mb_strlen($apellidos, 'UTF-8') > 100
-        || $tipoDocumento === '' || mb_strlen($tipoDocumento, 'UTF-8') > 30
         || $numeroDocumento === '' || mb_strlen($numeroDocumento, 'UTF-8') > 30) {
         throw new InvalidArgumentException('Completa los datos obligatorios del huésped con valores válidos.');
-    }
-    if ($nacionalidad !== null && $nacionalidad !== '' && !preg_match('/\A[A-Z]{2}\z/', $nacionalidad)) {
-        throw new InvalidArgumentException('La nacionalidad debe usar un código ISO de dos letras.');
-    }
-    if ($nacionalidad === '') {
-        $nacionalidad = null;
     }
     if ($fechaNacimiento !== null && $fechaNacimiento !== '') {
         $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', $fechaNacimiento);

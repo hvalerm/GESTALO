@@ -44,3 +44,111 @@ Se probo en navegador con controles y JavaScript extraidos de la pagina y
 datos ficticios: coincidencia por mayusculas y acentos, sin resultados,
 casilla oculta incluida en FormData, tacho, foco y tecla Enter. No se probo
 el flujo HTTP autenticado en esta modificacion.
+
+Solicitud posterior: agregar Mis plataformas > Configurar para modalidad de
+cobro y frecuencia compatible. Se releyo el SQL oficial actualizado: existe
+empresas_plataformas_configuracion con importes, moneda, vigencias y
+condiciones, y su vista. Porcentaje y monto fijo son por reserva; suscripcion
+es mensual o anual; gratuito no tiene frecuencia. La tabla permite multiples
+configuraciones por empresa y plataforma. Pendiente acordar como gestionar
+el historial y si se pueden configurar plataformas deshabilitadas.
+Decision del usuario: una configuracion editable por plataforma; solo se
+pueden configurar las habilitadas por la empresa. Se conservaran los campos
+de vigencia disponibles en la estructura, sin crear historial automaticamente.
+Se agrego el acceso al menu, la vista existente al instalador y logica de
+validacion y guardado transaccional. Si hay multiples configuraciones ya
+existentes se rechaza la edicion para evitar elegir o borrar una arbitrariamente.
+Se implemento la pagina Configurar con campos y frecuencias segun modalidad,
+confirmacion previa, validacion de vigencias y montos, y documentacion.
+La primera prueba detecto que unas funciones quedaron anidadas por error;
+se reubicaron al nivel de archivo y se verifico su carga. Se repetiran las
+pruebas de MySQL y queda pendiente validar en navegador.
+Las pruebas focalizadas de configuracion y las regresiones de plataformas,
+confirmaciones, consultas y eliminaciones pasaron en MySQL 8.4 aislado.
+Pendiente verificar permisos limitados sobre el SQL oficial y navegador.
+La primera prueba con permisos limitados detecto que bloquear el catalogo
+mediante una vista de solo lectura era rechazado por MySQL. Se adapto al
+procedimiento de bloqueo existente; pendiente repetir la prueba.
+La repeticion paso con el SQL oficial y permisos limitados, sin acceso directo
+a tablas. La pagina paso una prueba HTTP autenticada con datos ficticios:
+rechazo de frecuencia incorrecta, cancelacion, confirmacion, persistencia,
+embed y rechazo de plataforma deshabilitada. En navegador se verificaron las
+opciones y campos de cada modalidad usando controles ficticios y el JavaScript
+de la pagina. Los contenedores, servidor y sesion ficticia fueron retirados.
+Tambien se verifico que guardar sin cambios no ejecuta UPDATE ni genera
+auditoria, y que un cambio concurrente de configuracion se rechaza.
+Para desplegar se requiere la tabla actualizada y la vista
+vw_gestalo_empresas_plataformas_configuracion con permisos SELECT, INSERT y
+UPDATE; si la vista ya existe no reinstalarla. No se modifico el SQL oficial.
+
+Solicitud posterior: Directo ya esta configurado y debe ser de solo lectura.
+Se identifica por su nombre en el catalogo, sin depender de un ID supuesto.
+La pagina carga todos los campos deshabilitados; tanto la confirmacion como
+el guardado transaccional rechazan cambios. Pendiente validar.
+Las pruebas MySQL de configuracion, plataformas y confirmaciones pasaron.
+Por HTTP se verifico que Directo carga sus datos deshabilitados y rechaza
+un POST alterado sin cambiar la base, mientras otra plataforma sigue editable.
+En navegador se verificaron los controles y valores con JavaScript de la
+pagina y datos ficticios. El servidor y contenedor de prueba se retiraron.
+La prueba adicional de renombre a Directo tras la confirmacion paso: el
+guardado vuelve a comprobar el nombre bajo bloqueo. Sintaxis PHP correcta.
+
+Solicitud posterior: en Elegir tampoco se puede modificar Directo. Su casilla
+se muestra deshabilitada con el estado existente; al guardar el servidor
+preserva ese estado y rechaza el envio manipulado de su ID. La confirmacion
+incluye el estado real de Directo. Pendiente validar.
+Las pruebas de seleccion, configuracion y confirmaciones pasaron en MySQL 8.4.
+La prueba HTTP comprobo la casilla bloqueada, el rechazo del ID manipulado,
+cancelacion y guardado de otra plataforma sin alterar Directo. El filtro
+usa solo el nombre y no el texto informativo de la casilla. Se retiraron el
+contenedor, el servidor y la sesion ficticia.
+En navegador se verifico la casilla deshabilitada, el filtro por nombre, el
+tacho y que el formulario solo envie las opciones editables. Sintaxis PHP y
+git diff --check correctos.
+
+Consulta posterior: Directo no aparece en Elegir. Se consulto en solo lectura
+la conexion de DatosConexion.txt usada por iniciarPrueba: la base gestalo_p
+devuelve 55 plataformas en vw_gestalo_plataformas, ninguna con nombre Directo
+ni que contenga "direct". La vista consultada no tiene filtro WHERE. La pagina
+de navegador file: compartida era una maqueta ficticia de la prueba anterior,
+no una consulta a la base. No se modificaron datos ni se verifico que el
+proceso anfitrion activo haya heredado esa misma configuracion de conexion.
+Al repetir la consulta por indicacion del usuario, la misma vista de gestalo_p
+devuelve 56 plataformas e incluye Directo con ID 1. El catalogo cambio entre
+ambas consultas; no se modificaron datos desde esta sesion. No se comprobo
+la pagina autenticada real ni la conexion heredada por el proceso anfitrion.
+
+Solicitud posterior: agregar otro boton Guardar plataformas sobre el filtro
+de Elegir. Ambos botones envian el mismo formulario de seleccion y comparten
+el flujo de confirmacion. Sintaxis PHP correcta; en navegador, con datos
+ficticios, ambos botones enviaron los mismos datos incluso con filtro y
+Directo bloqueado. No se modifico ninguna base de datos.
+
+Consulta posterior: se releyo la tabla empresas_plataformas_configuracion en
+el SQL oficial. Los dos campos nuevos respecto a la vista del instalador son
+metodoPagoCargo y referenciaPagoExterna. La vista del SQL oficial los incluye;
+la vista de interfaces.sql y la pagina Configurar aun no se han adaptado.
+
+Solicitud actual: adaptar Configurar a ambos campos. El SQL oficial exige
+que sean NULL para la modalidad gratuita. Se revisan el formulario, la
+validacion, la confirmacion y el guardado antes de implementar los cambios.
+Implementados los controles opcionales, su validacion, lectura, confirmacion
+y persistencia mediante la vista. Gratuito los deshabilita y el servidor
+rechaza datos de pago; Directo sigue de solo lectura. El instalador y el
+esquema de pruebas exponen ambos campos; falta probar y documentar despliegue.
+Se documentaron reglas y despliegue: actualizar solo la vista existente,
+preservando definidor y permisos; no modificar tablas ni reinstalar todo.
+Se agregaron pruebas de valores, limites, modalidad gratuita, confirmacion
+y cambios concurrentes; falta ejecutarlas.
+Sintaxis PHP correcta y git diff --check sin errores. Se ampliaron los casos
+para alta y guardado confirmado, limpieza al pasar a gratuito y longitud UTF-8.
+El primer intento MySQL no alcanzo a conectarse al puerto publicado durante
+el arranque del contenedor; se retiro el contenedor. Se repetira esperando
+la disponibilidad real por TCP.
+Repetidas con MySQL 8.4 aislado, pasaron configuracion, plataformas y
+confirmaciones. Se retiro el contenedor. El metodo aparece con etiqueta
+legible en la confirmacion; la prueba de configuracion volvio a pasar tras
+ese ajuste, asi como sintaxis PHP y git diff --check. El contenedor aislado
+se retiro. No se modifico ninguna base real ni se probo la pagina autenticada.
+Pendiente despliegue: el administrador debe actualizar solo la vista existente
+en la base instalada con ambos campos y conservar definidor y permisos.

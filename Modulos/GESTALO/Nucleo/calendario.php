@@ -63,7 +63,7 @@ session_write_close();
         <p class="descripcion"><?= $h($alojamiento['nombreInmueble']) ?> ·
             <?= (string) $alojamiento['disponible'] === '1' ? 'Disponible' : 'Ocupado' ?></p>
         <h2>Calendario de reservas</h2>
-        <p>Selecciona primero el check-in y después el check-out. Los días reservados aparecen en negrita.</p>
+        <p>Selecciona primero el check-in y después el check-out. Las reservas confirmadas y futuras aparecen en negrita.</p>
         <div id="calendario" class="calendario"
              data-hoy="<?= $h($hoy) ?>"
              data-reservas="<?= $h(json_encode($reservas, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR)) ?>">

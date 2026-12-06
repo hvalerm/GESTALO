@@ -19,6 +19,7 @@ GESTALO conserva el contrato de modulo integrable:
         Alojamientos/
           Crear/ Habilitar/ Actualizar/ Eliminar/
       Plataformas/Elegir/elegir.php
+      Plataformas/Configurar/configurar.php
       util/interacciones.php
       util/tarifa.php
     img/SIM.png
@@ -31,6 +32,8 @@ principal del mismo nombre en minusculas y los archivos que solo usa ese
 acceso, como las fichas detalle.php. Configuracion/util contiene
 los recursos compartidos internos; los elementos aun sin pagina deben
 seguir declarados en menuLateral.php como secciones en construccion.
+Cada entrada del menu principal y de Configuracion, incluidos los accesos
+anidados y los alojamientos cargados dinamicamente, declara un SVG apropiado.
 El submenu Configuracion de GESTALO no debe convertirse en un menu general
 compartido por todos los modulos. El anfitrion conserva la jerarquia
 Empresa > GESTALO > Configuracion > opcion y agrega el parametro empresa
@@ -84,6 +87,13 @@ Configuracion > Mis plataformas > Elegir permite seleccionar varias plataformas
 del catalogo para la empresa y desmarcarlas posteriormente. El cambio se
 confirma y guarda atomicamente; desmarcar conserva el vinculo deshabilitado.
 El filtro por nombre y su tacho SVG no modifican las plataformas seleccionadas.
+Mis plataformas > Configurar crea o edita una unica configuracion de cobro
+por plataforma habilitada, con frecuencia compatible con la modalidad.
+Incluye metodo de pago del cargo y referencia externa opcionales; gratuito
+no admite datos de pago. La referencia no debe contener tarjeta ni CVV.
+Los registros existentes duplicados requieren revision administrativa.
+Directo se muestra en modo de solo lectura y no admite cambios desde el modulo.
+En Elegir, su casilla esta deshabilitada y su estado existente se conserva.
 
 Inmuebles > Actualizar datos permite filtrar los nombres del combo y cargar
 un inmueble de la empresa con sus alojamientos a la derecha. Debajo permite
@@ -141,9 +151,18 @@ completo, con confirmacion y borrado logico conjunto. Estas restricciones se
 revalidan en servidor y dentro de las transacciones, no solo en la pantalla.
 
 Configuracion > Mis huespedes permite Crear, Actualizar datos y Vetar/Permitir.
-Crear exige nombres, apellidos, tipo y numero de documento y pais emisor en
-codigo ISO de dos letras. Fecha de nacimiento, nacionalidad, telefono, correo
-y direccion son opcionales. Actualizar datos carga un huesped de la empresa y
+Crear exige nombres, apellidos, tipo y numero de documento. Tipo de documento
+es un combo filtrable por sigla y pais, con SVG para limpiar solo el filtro.
+Guarda la etiqueta completa, por ejemplo DNI - Peru. La base instalada debe
+tener huespedes.tipoDocumento VARCHAR(60); otro agente gestiona esa ampliacion,
+el modulo no modifica tablas. El catalogo y sus fuentes se documentan en
+Configuracion/README.txt. Fecha de nacimiento, nacionalidad, telefono, correo
+y direccion son opcionales.
+Nacionalidad usa un combo filtrable con etiquetas completas como Peruana - Peru,
+con SVG para limpiar solo su filtro. Incluye los 193 miembros ONU y sus dos
+observadores; Sin especificar guarda NULL. Requiere nacionalidad VARCHAR(50).
+Los codigos antiguos pueden conservarse al editar el mismo huesped.
+Actualizar datos carga un huesped de la empresa y
 permite modificar sus datos sin cambiar el estado vetado. Vetar/Permitir cambia
 solo ese estado mediante confirmacion. Las operaciones usan vistas y
 transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
@@ -164,8 +183,8 @@ segundo check-out; el rango se resalta y no puede incluir noches reservadas
 ni comenzar en el pasado. El check-out es exclusivo: puede coincidir con
 el check-in de otra estancia. Se usa la zona horaria del inmueble.
 
-Esta seleccion NO crea ni guarda reservas y no solicita huesped. La gestion
-de huespedes, las reservas persistentes, el alquiler, el desalojo, la
+Esta seleccion NO crea ni guarda reservas y no solicita huesped. Las
+reservas persistentes, el alquiler, el desalojo, la
 simulacion de ingresos, el IGV y los demas accesos aun no estan implementados.
 Las fechas visualizadas proceden de checkIn y checkOut de
 estancias activas mediante la vista vw_gestalo_estancias. Una estancia activa sin fechas validas impide
@@ -214,15 +233,24 @@ Instalacion
    incluido el bloqueo de la empresa por el procedimiento.
    Conceder a la cuenta de aplicacion SELECT en vw_gestalo_empresas,
    vw_gestalo_modulos, vw_gestalo_estancias y vw_gestalo_plataformas;
-   SELECT, INSERT y UPDATE en vw_gestalo_empresas_plataformas y en
+   SELECT, INSERT y UPDATE en vw_gestalo_empresas_plataformas,
+   vw_gestalo_empresas_plataformas_configuracion y en
    vw_gestalo_inmuebles, vw_gestalo_alojamientos y vw_gestalo_huespedes; y EXECUTE en
    sp_gestalo_bloquear_empresa y sp_gestalo_bloquear_plataformas. En una
    instalacion que ya tenga interfaces anteriores, instalar solo las vistas
-   y procedimientos que falten, incluida vw_gestalo_huespedes, sin repetir
+   y procedimientos que falten, incluidas vw_gestalo_huespedes y
+   vw_gestalo_empresas_plataformas_configuracion, sin repetir
    objetos existentes. No conceder acceso directo a tablas GESTALO
    ni permitirlo por permisos globales o de toda la base. El anfitrion
    conserva sus permisos y controles propios. Las vistas no reemplazan la
    autorizacion ni los filtros de la aplicacion por empresa.
+   Para actualizar Configurar en instalaciones existentes, el administrador
+   debe verificar primero que la tabla tenga metodoPagoCargo y
+   referenciaPagoExterna y actualizar solo la definicion existente de
+   vw_gestalo_empresas_plataformas_configuracion para exponer ambos campos,
+   como en interfaces.sql. Revisar y conservar el DEFINER, SQL SECURITY y los
+   permisos SELECT, INSERT y UPDATE de la vista. No reinstalar el archivo
+   completo ni modificar tablas; el SQL oficial actualizado ya incluye la vista.
    Su clave foranea apunta literalmente a empresas.empresas; comprobar que
    ese sea el nombre real de la base general configurada por el anfitrion y
    que este en el mismo servidor. La relacion restringe el borrado de la
@@ -244,6 +272,14 @@ Las pruebas se mantienen en tests, en la raiz del proyecto, fuera de la
 carpeta Modulos/GESTALO que se copia al sistema anfitrion.
 Ejecutar los siguientes comandos desde la raiz del proyecto:
 
+php tests\documentos.php verifica el catalogo de tipos de documento,
+validacion de etiquetas, limite de 60 caracteres y conservacion de tipos
+antiguos al editar. No requiere una base de datos.
+
+php tests\nacionalidades.php verifica cobertura de los 195 paises, etiquetas
+completas, NULL opcional, limite UTF-8 de 50 caracteres, compatibilidad de
+codigos antiguos y controles independientes. No requiere una base de datos.
+
 php tests\confirmaciones.php verifica los flujos de confirmacion,
 cancelacion, integridad, expiracion, revalidacion y ausencia de escrituras
 antes de aceptar. Las acciones de base de datos requieren el popup; limpiar
@@ -252,6 +288,8 @@ php tests\eliminaciones.php comprueba eliminacion individual, cascada, traslado,
 aislamiento por empresa, preservacion de datos, cambios concurrentes y rollback.
 php tests\plataformas.php verifica seleccion, cancelacion, aislamiento y
 rechazo de selecciones invalidas o confirmaciones obsoletas.
+php tests\configuracion_plataformas.php verifica modalidades, frecuencias,
+validacion, confirmacion, aislamiento y cambios concurrentes.
 
 Estas pruebas y php tests\consultas.php requieren PDO MySQL y un servidor
 MySQL 8.4 exclusivo de prueba en 127.0.0.1. Configurar en el entorno

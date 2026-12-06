@@ -1,0 +1,82 @@
+Submenu u objetivo
+- Configuracion -> Mis estancias
+- Fecha: 2026-12-06
+
+Cambios realizados
+- Inicio de sesion registrado.
+- Revisados README.txt del modulo, configuracion y Desarrollo.
+- Confirmado que no existe todavia una carpeta Estancias ni rutas para este submenu.
+- Definido el modelo: previstoCheckIn y previstoCheckOut ademas de checkIn/checkOut.
+- Agregados los accesos Modificar, Confirmar, Cancelar y Anular bajo Configuracion/Estancias.
+- Creado Nucleo/util/estancias.php con listado, busqueda, validacion y cambios transaccionales.
+- Integrados estos accesos en menuLateral.php y en las confirmaciones compartidas.
+- Alineada vw_gestalo_estancias en interfaces.sql con los campos previstos.
+- Actualizado el calendario para considerar reservas futuras previstas y estancias en curso reales.
+
+Decisiones tomadas
+- Confirmar copia previstoCheckIn y previstoCheckOut a checkIn y checkOut y cambia estado a en curso.
+- Cancelar solo reservas futuras y cambia estado a cancelada.
+- Anular permite reservas, estancias en curso y finalizadas, cambiando estado a anulada.
+- El SQL oficial ya usa los nombres previstoCheckIn, previstoCheckOut y el estado anulada.
+- No se modifica la estructura de tablas ni el esquema de referencia oficial.
+
+Validaciones ejecutadas
+- php -l aprobado en los ocho archivos PHP principales modificados.
+- php tests\confirmaciones.php no se pudo ejecutar: faltan las variables
+  GESTALO_TEST_DB_PORT, GESTALO_TEST_DB_USER y GESTALO_TEST_DB_PASS para
+  el MySQL aislado de pruebas.
+- No se ejecutó una base real ni se modificaron datos.
+- Corregidas las reglas: modificar rechaza estancias canceladas/anuladas;
+  anular requiere estado en curso o finalizada.
+- Actualizados los fixtures de MySQL temporal y vista previa para incluir
+  previstoCheckIn, previstoCheckOut e idHuespedTitular.
+- Corregido el parser de fechas para admitir datetime-local y el formato
+  SQL recuperado al aceptar una confirmación pendiente.
+- Validado php -l en los archivos PHP modificados.
+- Validado el parser con ambos formatos de fecha.
+- git diff --check sin errores de whitespace.
+- Corregido el nombre de funcion compartida: las cuatro paginas Estancias
+  usan gestaloMostrarInteracciones() en lugar de gestaloRenderInteraccion().
+- Confirmar: el archivo actual ya usa gestaloMostrarInteracciones(); la
+  captura mostrada correspondia a la version anterior y requiere recargar
+  la pagina despues de guardar el servidor.
+- Mejorada la carga de Cancelar y Anular: los JOIN con alojamiento y huesped
+  ahora son LEFT JOIN y muestran registros aunque falte alguno.
+- Agregados mensajes cuando no existen estancias disponibles para cancelar o anular.
+- Corregidas las comillas anidadas del SQL de carga; pendientes de repetir el lint.
+- Validacion repetida: php -l correcto en estancias.php y las cuatro paginas.
+- Modificar se amplio con combo filtrable, datos de alojamiento y huesped,
+  fechas previstas y reales, aviso de empresa, redireccion 303 y confirmacion
+  revalidada antes de guardar.
+- php -l aprobado en Modificar, confirmaciones y estancias.
+- Validada la restricción: check-out real no puede existir sin check-in real.
+- Confirmar ampliado con listado filtrable, datos visibles, confirmacion modal
+  y redireccion 303; solo acepta reservas reservadas con ambos previstos.
+- Agregada validacion transaccional contra solapamientos con reservas y
+  estancias en curso del mismo alojamiento.
+- Eliminado el texto PHP visible accidentalmente en Cancelar.
+- php -l aprobado en Confirmar, Cancelar y estancias.php.
+- Cancelar reconstruido con tabla filtrable, datos de la reserva, confirmacion
+  modal, mensaje de resultado y redireccion 303.
+- La cancelacion solo admite reservas reservadas con rango previsto valido y
+  check-in futuro en UTC; la regla se revalida dentro de la transaccion.
+- Reparado tambien el contador PHP visible en Anular.
+- El popup de cancelacion muestra las fechas previstas y estado anterior/nuevo.
+- README de Configuracion actualizado con la regla UTC de cancelacion.
+- Casos puros de cancelabilidad probados: reserva futura válida aceptada;
+  fechas pasadas, rango invertido y estado activo rechazados.
+- php -l aprobado en Cancelar, Anular y utilidades; git diff --check limpio.
+- Anular reconstruido con tabla filtrable, huésped, alojamiento, estado y
+  fechas reales; agrega detalle y confirmación con cambio lógico a anulada.
+- La confirmación previa y la transacción permiten anular solo estados en
+  curso o finalizada; el registro permanece en historial.
+- Documentación de Configuracion actualizada con el flujo de Anular.
+
+Estado actual
+- Primera implementacion creada; falta validar sintaxis, rutas, permisos y flujo completo.
+
+Pasos pendientes
+- Ejecutar php -l sobre los archivos PHP modificados.
+- Revisar rutas relativas y diff completo.
+- Ejecutar pruebas existentes que cubran confirmaciones y consultas si el entorno lo permite.
+*** Update File: C:\Users\hecto\OneDrive\Desktop\Proyecto Completo OpenDoors_V2\1. NUEVO PROYECTO MODULAR\Programa web\Modulos\GESTALO\Desarrollo\Desarrollo configuracion estancias.txt

@@ -28,10 +28,17 @@ Configuracion/
   Plataformas/
     Elegir/
       elegir.php
+    Configurar/
+      configurar.php
   util/
     interacciones.php
     tarifa.php
   README.txt
+
+Cada entrada de Configuracion se identifica con un icono SVG apropiado; el
+acceso principal Configuracion usa un engranaje, independiente del icono de
+alojamiento del menu principal. Los alojamientos listados dinamicamente usan
+un calendario para abrir sus fechas de estancia.
 
 Cada acceso del menu es una carpeta dentro de su submenu, con su pagina
 principal del mismo nombre y los archivos que solo usa ese acceso (fichas,
@@ -57,6 +64,9 @@ Todos los listados, combos y detalles cargan solo registros no eliminados
 (eliminado = 0). Los alojamientos requieren tambien un inmueble no eliminado.
 Los deshabilitados siguen disponibles para su administracion. Los registros
 historicos se conservan en la base, pero no se muestran en estas pantallas.
+En los combos que seleccionan un registro para editarlo o cargar sus datos,
+el cambio de seleccion carga automaticamente el registro. Si JavaScript esta
+desactivado, se conserva un boton de carga como alternativa.
 
 Las tablas no muestran columnas de ID. Los identificadores necesarios se
 conservan en campos hidden, valores de seleccion o enlaces para operar sobre
@@ -78,6 +88,10 @@ Sin JavaScript, Aceptar y Cancelar se envian directamente.
 Los resultados usan un aviso inferior no bloqueante de cuatro segundos,
 verde para acciones realizadas y rojo para cancelaciones. Los errores
 siguen visibles en la pagina. Los resultados redirigidos se consumen una vez.
+Con JavaScript habilitado, si el envio de una accion de GESTALO sigue pendiente
+despues de un segundo, se muestra el aviso azul «Procesando, por favor espere...».
+Los envios interceptados para mostrar una confirmacion no activan el aviso
+hasta aceptar.
 
 MisPropiedades/Inmuebles/Crear/crear.php crea inmuebles con nombre, direccion, zona horaria y estado
 habilitado. Tras el alta redirige a detalle.php en la misma carpeta, que muestra los datos
@@ -110,6 +124,32 @@ El filtro de texto busca por nombre sin distinguir mayusculas ni acentos;
 el tacho SVG lo limpia sin cambiar las casillas seleccionadas. Las opciones
 ocultas conservan su seleccion al guardar. Sin JavaScript se muestra el
 catalogo completo sin el control de filtro.
+Los botones Guardar plataformas sobre el filtro y bajo el listado envian
+el mismo formulario y requieren la misma confirmacion.
+En Elegir, Directo aparece con su estado actual y su casilla deshabilitada.
+Guardar otras plataformas conserva ese estado, aunque la casilla deshabilitada
+no se envie; el servidor rechaza intentos de incluir Directo en la seleccion.
+
+Mis plataformas > Configurar permite seleccionar una plataforma habilitada
+de la empresa y crear o editar su unica configuracion de cobro. Porcentaje
+requiere valor mayor que cero y hasta 100, con hasta cuatro decimales;
+monto fijo y suscripcion requieren monto positivo y moneda. Porcentaje y
+monto fijo admiten frecuencia por reserva; suscripcion solo mensual o anual
+y requiere fecha de inicio. Gratuito no admite importe ni frecuencia.
+Las fechas y condiciones son editables, con fecha final no anterior al inicio.
+La pagina adapta los campos a la modalidad y el servidor vuelve a validar.
+Metodo de pago del cargo y referencia de pago externa son opcionales para
+modalidades de pago; gratuito no admite ninguno. La referencia admite hasta
+120 caracteres y solo debe contener identificadores externos, nunca numeros
+de tarjeta ni CVV. Sin JavaScript se deben vaciar ambos al elegir gratuito.
+Se cargan, confirman y guardan con los demas datos, incluidos en la
+comprobacion de cambios concurrentes.
+Guardar requiere confirmacion, transaccion y comprobacion del estado bajo
+bloqueo. Si hay multiples configuraciones existentes se rechaza la edicion
+y se solicita intervencion administrativa, sin borrar datos.
+La plataforma Directo muestra sus datos sin permitir editarlos: los campos
+y el boton de guardado estan deshabilitados y el servidor rechaza cambios,
+incluso mediante solicitudes alteradas. Si falta su configuracion se informa.
 
 MisPropiedades/Inmuebles/Habilitar/habilitar.php muestra la empresa, los filtros y el listado de sus
 inmuebles. Cada fila no eliminada permite Habilitar (verde) o Deshabilitar
@@ -157,6 +197,71 @@ nacimiento, nacionalidad, telefono, correo y direccion son opcionales salvo
 que el dato enviado exceda su longitud o tenga formato invalido. Vetado inicia
 en falso.
 
+Tipo de documento usa un combo compartido por Crear y Actualizar, con etiquetas
+SIGLA - Pais (por ejemplo DNI - Peru) que se guardan completas. El filtro
+busca por sigla, pais o nombre del documento sin distinguir acentos ni
+mayusculas. El boton SVG a su derecha limpia solo el filtro y devuelve el
+foco a la busqueda; no cambia el documento seleccionado. La seleccion se
+conserva tambien al filtrar. Sin JavaScript sigue disponible el combo completo.
+Configuracion/util/documento.php presenta el control y
+Nucleo/util/documentos.php contiene el catalogo local, sin conexion externa.
+Tipo y Numero de documento comparten las mismas filas de etiqueta y control
+en Crear y Actualizar; el numero queda a la altura del selector, no del filtro.
+En pantallas de hasta 650px se muestran uno debajo del otro.
+
+Nacionalidad usa un combo opcional en Crear y Actualizar con etiquetas completas
+Gentilicio - Pais (por ejemplo Peruana - Peru), en femenino por concordancia
+con "nacionalidad"; los gentilicios invariables no se modifican. Incluye los
+193 Estados miembros ONU y sus dos observadores. El filtro busca nacionalidad
+o pais sin distinguir acentos ni mayusculas. Usa el mismo control de
+Configuracion/util/combo.php que Tipo de documento, con filtros independientes
+y SVG a la derecha que limpia solo la busqueda y conserva la seleccion.
+Nacionalidad se muestra a la izquierda y Fecha de nacimiento a la derecha,
+con etiquetas y controles alineados mediante la misma distribucion compartida
+que Tipo/Numero de documento. En movil Nacionalidad aparece antes de la fecha.
+Sin especificar guarda NULL. Los codigos anteriores (como PE) pueden
+conservarse solo al editar el mismo huesped, sin inferir ni convertir su pais.
+Configuracion/util/nacionalidad.php presenta el selector y
+Nucleo/util/nacionalidades.php valida el catalogo local. Gentilicios basados en:
+https://www.rae.es/dpd/ayuda/paises-y-capitales-con-sus-gentilicios
+Se mantienen los nombres comunes de pais del catalogo de documentos;
+Suazilandia figura como Esuatini y Ciudad del Vaticano como Santa Sede.
+La base instalada requiere huespedes.nacionalidad VARCHAR(50). El modulo no
+altera tablas; la vista existente ya expone nacionalidad y no necesita cambios.
+
+El catalogo incluye PAS (abreviatura interna de Pasaporte) para los 193 Estados
+miembros de la ONU, sus dos observadores y Hong Kong, Macao, Taiwan y Kosovo.
+Incluye ademas 23 tipos nacionales/de extranjeria verificados en 16 paises;
+no pretende enumerar todas las variantes de documentos nacionales del mundo
+ni certificar su vigencia o admisibilidad legal. No incluye identificadores
+tributarios como si fueran tarjetas de identidad. Las siglas pueden repetirse
+entre paises, pero los valores completos no. Un valor antiguo que no figure
+en el catalogo se muestra como "valor anterior" al editar y solo puede
+conservarse en ese mismo huesped; no se asigna un pais por suposicion.
+
+Fuentes del catalogo (consultadas el 2026-12-06)
+----------------------------------------------
+Paises y documentos de viaje:
+https://www.un.org/es/about-us/member-states
+https://www.consilium.europa.eu/prado/es/search-by-document-country.html
+https://www.icao.int/sites/default/files/publications/DocSeries/9303_p1_cons_en.pdf
+Siglas latinoamericanas de identidad/extranjeria:
+https://docs.localpayment.com/reference/identity-document-types
+DNI Peru: https://identidad.reniec.gob.pe/
+DNI Espana: https://www.dnielectronico.es/
+DPI Guatemala: https://www.renap.gob.gt/emision-del-documento-personal-de-identificacion-dpi
+CIN/RG Brasil: https://www.gov.br/governodigital/pt-br/identidade/cin
+INE Mexico: https://www.ine.mx/credencial/
+CNI Francia: https://www.service-public.gouv.fr/particuliers/vosdroits/N358
+CNIC/NICOP Pakistan: https://www.nadra.gov.pk/
+NRIC Singapur: https://www.ica.gov.sg/
+Actualizar el catalogo al cambiar los documentos admitidos.
+
+La base instalada requiere huespedes.tipoDocumento VARCHAR(60). La ampliacion
+de la tabla la realiza el responsable del esquema, no este modulo. No ejecutar
+el esquema completo para ampliar una base existente. La vista
+vw_gestalo_huespedes sigue exponiendo tipoDocumento y no cambia su definicion.
+
 Actualizar datos muestra un combo de huespedes de la empresa y permite editar
 todos los campos salvo vetado. Guardar datos conserva el identificador,
 valida los campos y los datos confirmados bajo bloqueo.
@@ -165,6 +270,21 @@ Vetar/Permitir lista nombre, documento y estado de los huespedes de la empresa.
 Permite alternar vetado con confirmacion, sin borrar ni modificar otros datos.
 Los cambios requieren POST con CSRF y se realizan mediante la vista
 vw_gestalo_huespedes dentro de una transaccion.
+
+Configuracion > Mis estancias contiene Modificar, Confirmar, Cancelar y Anular.
+Las reservas futuras conservan previstoCheckIn y previstoCheckOut. Confirmar
+copia ambos valores a checkIn y checkOut respectivamente y pasa la estancia
+a en curso. Cancelar conserva el registro y cambia a cancelada una reserva
+reservada con ambos previstos válidos y check-in futuro en UTC. El listado
+permite filtrar por huésped, alojamiento y fechas; exige revisión y
+confirmación, y vuelve a comprobar fechas y estado bajo bloqueo. Anular lista
+estancias en curso o finalizadas, permite filtrar por huésped, alojamiento,
+estado y fechas, y muestra check-in/check-out reales. Su confirmación cambia
+el estado a anulada y conserva el registro; la revalidación transaccional
+impide anular una reserva pendiente, cancelada o ya anulada. Modificar
+puede actualizar los valores previstos y reales antes de cada cambio de
+estado. Todas las operaciones requieren confirmacion, CSRF, aislamiento por
+empresa y revalidacion transaccional mediante vw_gestalo_estancias.
 
 MisPropiedades/Inmuebles/Eliminar/eliminar.php lista los inmuebles de la empresa con filtros y Actualizar
 inmuebles. Seleccionar un registro no eliminado abre detalle.php en la misma carpeta,

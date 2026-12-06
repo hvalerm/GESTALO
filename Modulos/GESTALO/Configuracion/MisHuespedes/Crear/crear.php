@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../../../Nucleo/util/db.php';
 require_once __DIR__ . '/../../../Nucleo/util/consultas.php';
 require_once __DIR__ . '/../../util/interacciones.php';
+require_once __DIR__ . '/../../util/documento.php';
+require_once __DIR__ . '/../../util/nacionalidad.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/verificar.php';
 require_once gestaloDirectorioUtil() . '/Seguridad/modulos.php';
 
@@ -105,10 +107,8 @@ if ($error !== '') {
         <div class="cuadricula">
             <label>Nombres<input name="nombres" maxlength="100" required value="<?= $h($datos['nombres']) ?>"></label>
             <label>Apellidos<input name="apellidos" maxlength="100" required value="<?= $h($datos['apellidos']) ?>"></label>
-            <label>Tipo de documento<input name="tipoDocumento" maxlength="30" required value="<?= $h($datos['tipoDocumento']) ?>"></label>
-            <label>Número de documento<input name="numeroDocumento" maxlength="30" required value="<?= $h($datos['numeroDocumento']) ?>"></label>
-            <label>Fecha de nacimiento<input name="fechaNacimiento" type="date" value="<?= $h($datos['fechaNacimiento']) ?>"></label>
-            <label>Nacionalidad (ISO 2)<input name="nacionalidad" maxlength="2" pattern="[A-Za-z]{2}" value="<?= $h($datos['nacionalidad']) ?>"></label>
+            <?php gestaloCamposDocumento($datos['tipoDocumento'], $datos['numeroDocumento']); ?>
+            <?php gestaloCamposNacionalidadNacimiento($datos['nacionalidad'], $datos['fechaNacimiento']); ?>
             <label>Teléfono<input name="telefono" maxlength="30" value="<?= $h($datos['telefono']) ?>"></label>
             <label>Correo<input name="correo" type="email" maxlength="254" value="<?= $h($datos['correo']) ?>"></label>
         </div>

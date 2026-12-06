@@ -110,7 +110,7 @@ comprobar(count($listas['disponibles']) === 1 && count($listas['ocupados']) === 
 comprobar($listas['disponibles'][0][1][0][0] === 'Cuarto disponible', 'La lista disponible contiene un cuarto incorrecto.');
 foreach (['disponibles', 'ocupados'] as $tipo) {
     comprobar(!empty($listas[$tipo][0][4]), 'El inmueble no tiene icono.');
-    comprobar(empty($listas[$tipo][0][1][0][4]), 'El acceso al alojamiento tiene un icono inesperado.');
+    comprobar($listas[$tipo][0][1][0][4] === GESTALO_ICONO_CALENDARIO, 'El acceso al alojamiento no tiene el icono de calendario.');
 }
 comprobar(count($listas['disponibles'][0][1]) === 1 && count($listas['ocupados'][0][1]) === 1, 'Incluye cuartos deshabilitados, eliminados o de otra empresa.');
 comprobar(str_contains($listas['ocupados'][0][1][0][2], 'calendario.php?id=2'), 'El acceso no apunta al calendario correcto.');

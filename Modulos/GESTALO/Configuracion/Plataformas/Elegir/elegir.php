@@ -61,7 +61,9 @@ $seleccion = [];
 try {
     $plataformas = gestaloListarPlataformas(getGestaloPDO(), $idEmpresa);
     if ($metodo === 'POST' && $error === '') {
-        $seleccion = gestaloValidarPlataformas($_POST['plataformas'] ?? [], $plataformas);
+        $seleccion = gestaloCompletarSeleccionPlataformas(
+            gestaloValidarPlataformas($_POST['plataformas'] ?? [], $plataformas), $plataformas
+        );
     } else {
         foreach ($plataformas as $plataforma) {
             if ($plataforma['habilitado'] === 1) {
@@ -107,6 +109,7 @@ if ($error !== '') {
         .filtro-plataformas svg { display: block; width: 22px; height: 22px; }
         input[type=checkbox] { width: 18px; height: 18px; vertical-align: middle; margin-right: 8px; }
         button { margin-top: 20px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+        .guardar-superior { margin: 0 0 20px; }
         button:hover { filter: brightness(.9); }
         .error { padding: 12px; border-radius: 7px; background: #fff0ef; color: #8c241d; }
         @media (max-width: 560px) { body { padding: 12px; } main { padding: 20px; } }
@@ -125,6 +128,7 @@ if ($error !== '') {
         <form method="post">
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+            <button type="submit" class="guardar-superior">Guardar plataformas</button>
             <div id="controles-filtro" hidden>
                 <label class="filtro-etiqueta" for="filtro-plataformas">Filtrar plataformas</label>
                 <div class="filtro-plataformas">
@@ -139,8 +143,9 @@ if ($error !== '') {
                 <div id="lista-plataformas">
                 <?php foreach ($plataformas as $plataforma): ?>
                     <label class="opcion">
-                        <input type="checkbox" name="plataformas[]" value="<?= $h($plataforma['idPlataforma']) ?>"<?= in_array($plataforma['idPlataforma'], $seleccion, true) ? ' checked' : '' ?>>
-                        <?= $h($plataforma['nombrePlataforma']) ?>
+                        <input type="checkbox" name="plataformas[]" value="<?= $h($plataforma['idPlataforma']) ?>"<?= in_array($plataforma['idPlataforma'], $seleccion, true) ? ' checked' : '' ?><?= gestaloEsPlataformaDirecta($plataforma['nombrePlataforma']) ? ' disabled' : '' ?>>
+                        <span class="nombre-plataforma"><?= $h($plataforma['nombrePlataforma']) ?></span>
+                        <?php if (gestaloEsPlataformaDirecta($plataforma['nombrePlataforma'])): ?> (selección no modificable)<?php endif; ?>
                     </label>
                 <?php endforeach; ?>
                 </div>
@@ -162,7 +167,7 @@ if ($error !== '') {
             const texto = normalizar(filtroPlataformas.value.trim());
             let visibles = 0;
             opcionesPlataformas.forEach(opcion => {
-                opcion.hidden = !normalizar(opcion.textContent).includes(texto);
+                opcion.hidden = !normalizar(opcion.querySelector('.nombre-plataforma').textContent).includes(texto);
                 if (!opcion.hidden) visibles++;
             });
             sinResultados.hidden = visibles !== 0;

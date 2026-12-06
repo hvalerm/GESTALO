@@ -37,6 +37,7 @@ foreach ([
     'SELECT * FROM plataformas',
     'SELECT * FROM empresas_plataformas',
     'UPDATE empresas_plataformas SET habilitado = 0 WHERE idEmpresa = 1',
+    'SELECT * FROM empresas_plataformas_configuracion',
 ] as $sql) {
     try {
         $pdo->exec($sql);
@@ -53,6 +54,17 @@ gestaloGuardarPlataformas($pdo, 1, $elegidas, $catalogo);
 $guardadas = gestaloListarPlataformas($pdo, 1);
 verificarCrudMysql($guardadas[0]['habilitado'] === 1 && $guardadas[1]['habilitado'] === 1,
     'No guarda plataformas mediante las vistas y procedimientos.');
+$idPlataforma = (int) $guardadas[0]['idPlataforma'];
+$configuracion = ['modalidadCobro' => 'suscripcion', 'monto' => '15.00', 'moneda' => 'PEN',
+    'frecuenciaCobro' => 'mensual', 'vigenteDesde' => '2026-01-01'];
+$antesConfiguracion = gestaloDatosConfiguracionPlataforma($pdo, 1, $idPlataforma);
+gestaloGuardarConfiguracionPlataforma($pdo, 1, $idPlataforma, $configuracion, $antesConfiguracion);
+$configurada = gestaloDatosConfiguracionPlataforma($pdo, 1, $idPlataforma);
+verificarCrudMysql($configurada['configuracion']['frecuenciaCobro'] === 'mensual',
+    'No guarda la configuración mediante vistas con la cuenta limitada.');
+gestaloGuardarConfiguracionPlataforma($pdo, 1, $idPlataforma, ['modalidadCobro' => 'gratuito'], $configurada);
+verificarCrudMysql(gestaloDatosConfiguracionPlataforma($pdo, 1, $idPlataforma)['configuracion']['frecuenciaCobro'] === null,
+    'No actualiza la configuración mediante la vista.');
 gestaloGuardarPlataformas($pdo, 1, [], $guardadas);
 verificarCrudMysql(gestaloListarPlataformas($pdo, 1)[0]['habilitado'] === 0,
     'No desmarca plataformas con la cuenta limitada.');

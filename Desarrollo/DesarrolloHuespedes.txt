@@ -20,6 +20,65 @@ Estado inicial
 
 Cambios realizados
 ------------------
+- Nacionalidad situada a la izquierda y Fecha de nacimiento a la derecha en
+  Crear y Actualizar. Ambas etiquetas y controles comparten filas CSS Grid.
+- Extraida la distribucion de pares a combo.php para reutilizar la alineacion
+  de documentos, sin duplicar estilos. En movil Nacionalidad precede a Fecha
+  de nacimiento. Conservados valores, opcionalidad y compatibilidad anterior.
+- Validacion de este ajuste: pruebas de documentos y nacionalidades, sintaxis
+  en seis archivos y git diff --check correctos. Navegador con CSS real de ambos
+  accesos: 0px de diferencia vertical entre Nacionalidad/Fecha y etiquetas
+  en escritorio (1000, 700 y 651px); orden movil correcto en 649 y 390px.
+- Verificado tambien que la alineacion de documentos sigue intacta y que
+  filtro, limpiar y error de nacionalidad no desplazan ni cambian la fecha.
+  Servidor de prueba detenido y archivo temporal eliminado; sin cambios en BD.
+- Ajustada la alineacion de Numero de documento con Tipo de documento en
+  Crear y Actualizar mediante el grupo compartido gestaloCamposDocumento.
+  Las etiquetas y controles usan las mismas filas CSS Grid, sin offsets
+  calculados; en movil siguen en una columna. Sin cambios en validacion/BD.
+- Pruebas PHP de documentos/nacionalidades y sintaxis correctas. Definida la
+  columna del bloque de Tipo de documento tambien en movil para mantener el
+  orden del auto-posicionamiento de Grid. En el navegador integrado, 650px
+  solicitados corresponden a 650.4px CSS; la prueba usa matchMedia para evaluar
+  el breakpoint real y no confundir el modo escritorio con el modo movil.
+- Alineacion verificada usando el CSS real de Crear y Actualizar: diferencia
+  vertical de 0px tanto entre etiquetas como entre controles en escritorio.
+  Medidos anchos de 1000, 700, 651, 650, 649 y 390px; orden y ancho movil
+  correctos, sin desbordamiento. Filtrar, limpiar y mostrar error no desplazan
+  el numero. Numero requerido y valor anterior preservados en las pruebas.
+- Servidor aislado detenido y archivo temporal de alineacion eliminado.
+- Nacionalidad: confirmado VARCHAR(50) en el SQL oficial. Se sustituira el
+  codigo ISO por un combo opcional Gentilicio - Pais, con catalogo local
+  basado en RAE/ASALE para los 193 miembros ONU y dos observadores.
+- Se compartira el control filtrable y SVG con Tipo de documento para evitar
+  duplicar JavaScript. Los valores antiguos no se reinterpretaran sin
+  confirmacion del usuario. No se modifican tablas ni la definicion de vistas.
+- Integrados nacionalidades.php, control nacionalidad.php y combo.php
+  compartido con el selector de documentos. El servidor valida las etiquetas
+  completas de hasta 50 caracteres; Sin especificar se guarda como NULL.
+- Crear y Actualizar muestran el nuevo combo y mantienen el valor anterior
+  para la compatibilidad, limitado al huesped que se esta editando.
+- Documentados cobertura, gentilicios, fuente RAE/ASALE y VARCHAR(50) en ambos
+  README. Agregadas pruebas focalizadas en tests/nacionalidades.php para
+  etiquetas, NULL, limite UTF-8, valores antiguos y controles independientes.
+- Ampliacion solicitada: combo Tipo de documento en Crear y Actualizar con
+  filtro por acronimo/pais y SVG a la derecha para limpiar solo el filtro.
+- El usuario eligio cobertura mundial, incluyendo pasaportes, y guardar la
+  etiqueta completa (ejemplo DNI - Peru). Confirmo que otro agente ampliara
+  tipoDocumento a VARCHAR(60); esta sesion no altera tablas.
+- Creado el catalogo local Nucleo/util/documentos.php y el control compartido
+  Configuracion/util/documento.php para Crear y Actualizar. PAS identifica
+  pasaportes y las siglas nacionales solo se agregan con fuentes verificadas.
+- El filtro ignora mayusculas y acentos; el SVG limpia solo la busqueda.
+  El valor seleccionado no se pierde al filtrar. Un tipo antiguo permanece
+  disponible solo para el mismo huesped, sin inferir su pais.
+- Catalogo: 199 pasaportes (193 miembros ONU, dos observadores y cuatro
+  emisores adicionales) y 23 documentos nacionales/extranjeria en 16 paises.
+  No es un inventario exhaustivo de todas las variantes nacionales.
+- Fuentes y requisito VARCHAR(60) documentados en los README. La vista no
+  cambia, pues sigue exponiendo la misma columna; no se altero SQL ni tablas.
+- Actualizar conserva los campos enviados antes de validar, para que un tipo
+  rechazado muestre el error sin perder los demas datos del formulario.
 - Creado este resumen al iniciar la sesion.
 - Leidos los README de GESTALO y Configuracion y el contrato de Desarrollo.
 - Identificada la estructura actual del esquema y los patrones de confirmacion,
@@ -54,9 +113,35 @@ Cambios realizados
 
 Validaciones ejecutadas
 -----------------------
+- Nacionalidad: php tests\nacionalidades.php y php tests\documentos.php
+  correctos. Verificadas 195 etiquetas dentro del limite y cobertura exacta
+  de los miembros/observadores. Validacion completa preserva Peruana - Peru
+  y acepta PE anterior solo en edicion; no convierte etiquetas a mayusculas.
+- PHP -l correcto en los nueve archivos afectados, incluidos ambos accesos,
+  consultas y confirmaciones. git diff --check sin errores de espacios.
+- Preparada una pagina temporal aislada con ambos controles para verificar
+  JavaScript, filtros independientes y disposicion movil sin usar la BD.
+- Navegador: filtros por gentilicio/pais y sin acentos, independencia de ambos
+  combos, seleccion conservada, SVG limpia solo filtro y devuelve foco,
+  opcion vacia, PE anterior y movil de 390px correctos; sin errores JavaScript.
+- Comprobacion adicional con JavaScript desactivado bloqueada por el navegador
+  ("Page not found", dos intentos). Las opciones completas si se verificaron
+  en el HTML servido; no se afirma prueba interactiva sin JavaScript.
+- Detenido el servidor temporal y eliminado combos-preview.php.
+- php tests\documentos.php: correcto; valida etiquetas completas, documentos
+  de mas de 30 caracteres, rechazo de tipos inventados y tipos antiguos.
+- php -l correcto en catalogo, control, consultas, confirmaciones, Crear,
+  Actualizar y pruebas. Maximo medido de las etiquetas actuales: 37 caracteres.
+- Navegador con control aislado: buscar pErU devuelve documentos de Peru;
+  el SVG restaura todas las opciones y mantiene la seleccion; pruebas de
+  movil (390px) y valor antiguo DNI correctas. Sin tocar datos del anfitrion.
+- Detenido el servidor de prueba y eliminado el archivo temporal del control.
+- Verificacion final: tests de documentos y sintaxis correctos; el SQL oficial
+  ya declara huespedes.tipoDocumento VARCHAR(60), actualizado por el
+  responsable de la base. Esta sesion no modifico esa tabla.
 - php -l correcto para menuLateral.php y las paginas/logica PHP de huespedes.
-- No se ejecuto SQL contra una base real ni una prueba HTTP; no se autorizo
-  instalar ni probar la base de produccion.
+- No se ejecuto SQL contra una base real ni una prueba HTTP del anfitrion;
+  las pruebas HTTP del control fueron aisladas y sin base de datos.
 - No se ejecuto el servidor anfitrion para una validacion visual en navegador.
 - Verificado por script que la definicion completa de
   vw_gestalo_huespedes aparece exactamente una vez e igual en el SQL oficial
@@ -79,6 +164,9 @@ Validaciones ejecutadas
 
 Estado actual
 -------------
+- Nacionalidad implementada en Crear y Actualizar con catalogo de 195 paises,
+  filtro/SVG compartido y validacion VARCHAR(50). Pruebas focalizadas y
+  navegador correctos; no se alteraron tablas ni vistas en esta adaptacion.
 - Los tres accesos solicitados usan la forma actual de huespedes; la vista
   oficial y la de interfaces estan sincronizadas.
 - Pendiente la instalacion autorizada de interfaces en una base y la prueba
