@@ -1,0 +1,91 @@
+Resumen de sesion - Inmuebles y Alojamientos
+Fecha: 2026-12-05
+Submenu: Configuracion > Mis propiedades (Inmuebles y Alojamientos)
+
+Proposito: permitir que otro agente continue el desarrollo sin leer el chat.
+
+Estado general
+--------------
+Los accesos Crear, Habilitar/Deshabilitar, Actualizar datos y Eliminar de
+Inmuebles y Alojamientos estan implementados, probados y sincronizados en
+las dos copias del modulo:
+- Modulos/GESTALO: modulo desplegable real (se copia al anfitrion).
+- Complementos/ElementosVistaBasica/Modulos/GESTALO: vista previa con datos
+  ficticios en SQLite en memoria (los cambios aceptados son temporales).
+No hay commit ni push de esta sesion; el arbol de trabajo tiene todos los
+cambios acumulados. No se ejecuto ningun SQL en una base real.
+
+Estructura de archivos (decidida con el usuario en esta sesion)
+---------------------------------------------------------------
+Configuracion/ sigue la jerarquia de submenus y cada acceso del menu es una
+carpeta PascalCase con su pagina principal homonima en minusculas y los
+archivos que solo usa ese acceso:
+  Configuracion/MisPropiedades/
+    Inmuebles/    Crear/(crear.php, detalle.php) Habilitar/ Actualizar/
+                  Eliminar/(eliminar.php, detalle.php)
+    Alojamientos/ Crear/ Habilitar/ Actualizar/
+                  Eliminar/(eliminar.php, detalle.php)
+    util/         interacciones.php (dialogo modal), tarifa.php (moneda/precio)
+eliminar_detalle.php paso a llamarse detalle.php dentro de Eliminar/.
+Solo existen las rutas nuevas, sin compatibilidad con rutas antiguas.
+Al mover o crear paginas actualizar: includes relativos, favicon
+(../../../../img/SIM.png), ambos menuLateral.php, la lista exacta de rutas de
+Complementos/ElementosVistaBasica/router.php, pruebas y los tres README.
+
+Funcionalidad implementada
+--------------------------
+- Crear inmueble: nombre, direccion, zona horaria, Habilitado; listado con
+  filtros y Actualizar inmuebles; redirige a su ficha (Crear/detalle.php)
+  con acceso a crear alojamiento. Check "Es tambien un alojamiento"
+  (esAlojamiento=1): el inmueble completo es un unico alojamiento, creado en
+  la misma transaccion; tipo inmutable al editar; sin alojamientos extra;
+  eliminacion conjunta. Campos del alojamiento unico con sufijo Alojamiento
+  (tipoMonedaAlojamiento, precioAlojamiento, etc.).
+- Crear alojamiento: inmueble no eliminado, nombre, descripcion opcional
+  (hasta 2500 caracteres), moneda, precio, Disponible, Habilitado. Tras crear,
+  datos visibles y bloqueados; boton Nuevo alojamiento los vacia.
+- Habilitar/Deshabilitar y Actualizar datos para ambas entidades, con combos
+  filtrables, tachos SVG por campo y validacion de nombre unico por empresa.
+- Eliminar: logico (eliminado=1, sin DELETE fisico). Inmueble con
+  alojamientos ofrece trasladarlos o eliminarlos en conjunto, transaccional
+  y con recomprobacion bajo bloqueo.
+- Confirmaciones (Nucleo/util/confirmaciones.php): token de sesion de un solo
+  uso (600 s, maximo 20 pendientes) que vincula datos canonicos, empresa y
+  CSRF; Aceptar revalida todo; Cancelar conserva el formulario sin escribir.
+- Monedas y precios: alojamientos.tipoMoneda CHAR(3) y precio DECIMAL(13,2),
+  obligatorios. Catalogo local Nucleo/util/monedas.json (153 monedas de curso
+  legal, Unicode CLDR 49, formato CODIGO - SIMBOLO - paises) con filtro por
+  codigo, simbolo o pais. Validacion como texto decimal, sin flotantes,
+  maximo 99999999999.99 y dos decimales (gestaloValidarPrecio/TipoMoneda en
+  Nucleo/util/monedas.php). Controles compartidos en Configuracion/util/tarifa.php.
+- Marca SIM: titulo y favicon img/SIM.png en todas las paginas y login.
+- Las tablas no muestran IDs; los identificadores van en hidden/enlaces.
+- Esquema de referencia: Modulos/GESTALO/Nucleo/util/esquema.sql (base vacia;
+  NO ejecutarlo sobre una base en produccion). La fuente autorizada es
+  Estructura de base de datos/.../NuevasBD/Produccion/gestalo_prod.sql.
+
+Validaciones ejecutadas (todas correctas)
+-----------------------------------------
+- php -l de los archivos cambiados; hashes identicos entre ambas copias.
+- C:\xampp\php\php.exe tests\consultas.php | confirmaciones.php |
+  eliminaciones.php | Complementos\tests\menu_multiempresa.php
+- Suite HTTP: iniciar php -S 127.0.0.1:PUERTO -t . con el router de la vista
+  previa y ejecutar tests\creacion_alojamientos.php http://127.0.0.1:PUERTO
+  (cubre las 11 paginas, favicon, tarifas invalidas y navegacion cruzada).
+- Rutas antiguas y util devuelven 404; navegador: flujo crear inmueble ->
+  ficha -> crear alojamiento verificado, tambien en movil (390px).
+
+Pendientes / advertencias para la proxima sesion
+------------------------------------------------
+- Hacer commit/push solo si el usuario lo pide (al push, informar repositorio,
+  remoto y rama).
+- Al desplegar sobre una copia existente del anfitrion: retirar los archivos
+  PHP antiguos sueltos de Configuracion y recargar el menu.
+- El reinicio del Apache HTTPS del usuario para la regla del favicon nunca se
+  confirmo en vivo.
+- Resto de submenus de Configuracion (Mi personal, Mis huespedes, etc.) sin
+  implementar: siguen declarados sin ruta en menuLateral.php, sin carpetas
+  ni paginas vacias.
+- Al iniciar una nueva sesion: preguntar submenu a desarrollar y nombre del
+  archivo de resumen en Desarrollo/ (ver Desarrollo/README.txt), y
+  actualizarlo tras cada accion.

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
-require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/interacciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/interacciones.php';
 
 function verificarConfirmacion(bool $condicion, string $mensaje): void
 {
@@ -12,20 +12,20 @@ function verificarConfirmacion(bool $condicion, string $mensaje): void
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $pdo->exec('CREATE TABLE empresas (idEmpresa INTEGER PRIMARY KEY)');
 $pdo->exec('INSERT INTO empresas VALUES (1), (2)');
-$pdo->exec('CREATE TABLE inmuebles (idInmueble INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, nombreInmueble TEXT COLLATE NOCASE, direccionInmueble TEXT, zonaHoraria TEXT, habilitado INTEGER DEFAULT 1, eliminado INTEGER DEFAULT 0)');
-$pdo->exec('CREATE TABLE alojamientos (idAlojamiento INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT, disponible INTEGER DEFAULT 1, habilitado INTEGER DEFAULT 1, eliminado INTEGER DEFAULT 0)');
-$pdo->exec("INSERT INTO inmuebles VALUES (1, 1, 'Casa', 'Calle 1', 'America/Lima', 1, 0), (2, 1, 'Edificio', 'Calle 2', 'America/Lima', 1, 0), (3, 2, 'Otra empresa', 'Calle 3', 'America/Lima', 1, 0)");
-$pdo->exec("INSERT INTO alojamientos VALUES (1, 1, 1, 'Habitación', 1, 1, 0)");
+$pdo->exec('CREATE TABLE inmuebles (idInmueble INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, nombreInmueble TEXT COLLATE NOCASE, direccionInmueble TEXT, zonaHoraria TEXT, habilitado INTEGER DEFAULT 1, eliminado INTEGER DEFAULT 0, esAlojamiento INTEGER NOT NULL DEFAULT 0)');
+$pdo->exec("CREATE TABLE alojamientos (idAlojamiento INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT, disponible INTEGER DEFAULT 1, habilitado INTEGER DEFAULT 1, eliminado INTEGER DEFAULT 0, descripcion TEXT NOT NULL DEFAULT '', tipoMoneda TEXT NOT NULL DEFAULT 'PEN', precio TEXT NOT NULL DEFAULT '0.00')");
+$pdo->exec("INSERT INTO inmuebles (idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado) VALUES (1, 1, 'Casa', 'Calle 1', 'America/Lima', 1, 0), (2, 1, 'Edificio', 'Calle 2', 'America/Lima', 1, 0), (3, 2, 'Otra empresa', 'Calle 3', 'America/Lima', 1, 0)");
+$pdo->exec("INSERT INTO alojamientos (idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado, eliminado) VALUES (1, 1, 1, 'Habitación', 1, 1, 0)");
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_SESSION = ['csrf' => str_repeat('c', 64)];
 $csrf = $_SESSION['csrf'];
 $casos = [
     'inmueble_crear' => ['nombreInmueble' => 'Casa nueva', 'direccionInmueble' => 'Calle nueva', 'zonaHoraria' => 'America/Lima', 'habilitado' => '1'],
-    'alojamiento_crear' => ['idInmueble' => '1', 'nombreAlojamiento' => 'Habitación nueva', 'disponible' => '1'],
+    'alojamiento_crear' => ['idInmueble' => '1', 'nombreAlojamiento' => 'Habitación nueva', 'disponible' => '1', 'tipoMoneda' => 'PEN', 'precio' => '120.00'],
     'inmueble_habilitar' => ['idInmueble' => '1', 'habilitado' => '0'],
     'alojamiento_habilitar' => ['idAlojamiento' => '1', 'habilitado' => '0'],
     'inmueble_actualizar' => ['idInmueble' => '1', 'nombreInmueble' => 'Casa editada', 'direccionInmueble' => 'Calle editada', 'zonaHoraria' => 'Europe/Madrid'],
-    'alojamiento_actualizar' => ['idAlojamiento' => '1', 'idInmueble' => '2', 'nombreAlojamiento' => 'Habitación editada', 'habilitado' => '1'],
+    'alojamiento_actualizar' => ['idAlojamiento' => '1', 'idInmueble' => '2', 'nombreAlojamiento' => 'Habitación editada', 'habilitado' => '1', 'tipoMoneda' => 'PEN', 'precio' => '120.00'],
     'inmueble_eliminar' => ['tipo' => 'inmueble', 'idInmueble' => '1', 'modo' => 'trasladar', 'idDestino' => '2'],
     'alojamiento_eliminar' => ['tipo' => 'alojamiento', 'idInmueble' => '1', 'idAlojamiento' => '1'],
 ];
@@ -137,4 +137,109 @@ gestaloMostrarInteracciones($estado);
 $html = ob_get_clean();
 verificarConfirmacion(str_contains($html, '&lt;script&gt;alert(1)&lt;/script&gt;')
     && !str_contains($html, '<script>alert(1)</script>'), 'El diálogo interpreta los datos como HTML.');
+$datosUnidad = ['nombreInmueble' => 'Unidad', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima',
+    'tipoMonedaAlojamiento' => 'PEN', 'precioAlojamiento' => '120.00',
+    'esAlojamiento' => '1', 'nombreAlojamiento' => 'Casa completa', 'descripcionAlojamiento' => '<script>prueba</script>',
+    'disponibleAlojamiento' => '1', 'empresa' => '1', 'csrf' => $csrf];
+$_POST = $datosUnidad;
+$antes = (int) $pdo->query('SELECT total_changes()')->fetchColumn();
+$estado = gestaloLeerDecision('inmueble_crear', 1, $csrf);
+gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_crear', 1, 'Empresa');
+ob_start();
+gestaloMostrarInteracciones($estado);
+$html = ob_get_clean();
+verificarConfirmacion(str_contains($html, 'Es también un alojamiento')
+    && str_contains($html, '&lt;script&gt;prueba&lt;/script&gt;')
+    && !str_contains($html, '<script>prueba</script>')
+    && (int) $pdo->query('SELECT total_changes()')->fetchColumn() === $antes,
+    'La confirmacion de la unidad omite sus datos, interpreta HTML o escribe antes de aceptar.');
+$_POST = ['empresa' => '1', 'csrf' => $csrf, 'gestalo_token' => $estado['pendiente']['token'], 'gestalo_decision' => 'cancelar'];
+$cancelada = gestaloLeerDecision('inmueble_crear', 1, $csrf);
+verificarConfirmacion($cancelada['cancelada'] && $_POST['esAlojamiento'] === '1'
+    && $_POST['descripcionAlojamiento'] === '<script>prueba</script>',
+    'Cancelar pierde los datos del alojamiento unico.');
+$_POST = $datosUnidad;
+$estado = gestaloLeerDecision('inmueble_crear', 1, $csrf);
+gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_crear', 1, 'Empresa');
+$_POST = ['empresa' => '1', 'csrf' => $csrf, 'gestalo_token' => $estado['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
+$aceptada = gestaloLeerDecision('inmueble_crear', 1, $csrf);
+verificarConfirmacion(gestaloConfirmarProcesamiento($aceptada, $pdo, 'inmueble_crear', 1, 'Empresa')
+    && $_POST['disponibleAlojamiento'] === '1' && !isset($_POST['habilitadoAlojamiento']),
+    'Aceptar no recupera o revalida los estados independientes del alojamiento.');
+$idUnidad = gestaloCrearInmueble($pdo, 1, 'Unidad editable', 'Calle', 'America/Lima', true, [
+    'nombre' => 'Alojamiento unico', 'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => 'Descripcion', 'disponible' => false, 'habilitado' => true,
+]);
+$datosEditar = ['empresa' => '1', 'csrf' => $csrf, 'idInmueble' => (string) $idUnidad,
+    'tipoMonedaAlojamiento' => 'PEN', 'precioAlojamiento' => '120.00',
+    'nombreInmueble' => 'Unidad editable', 'direccionInmueble' => 'Calle', 'zonaHoraria' => 'America/Lima',
+    'nombreAlojamiento' => 'Alojamiento unico', 'descripcionAlojamiento' => 'Descripcion', 'habilitadoAlojamiento' => '1'];
+$_POST = $datosEditar;
+$estado = gestaloLeerDecision('inmueble_actualizar', 1, $csrf);
+gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_actualizar', 1, 'Empresa');
+verificarConfirmacion($estado['pendiente']['sinCambios'], 'No detecta una unidad sin cambios con Disponible desmarcado.');
+$_POST = $datosEditar + ['esAlojamiento' => '0'];
+try {
+    gestaloDatosConfirmacion($pdo, 'inmueble_actualizar', 1, 'Empresa');
+    throw new RuntimeException('Acepta modificar el tipo al editar.');
+} catch (InvalidArgumentException $e) {
+    verificarConfirmacion(str_contains($e->getMessage(), 'tipo'), 'El rechazo del cambio de tipo no es claro.');
+}
+$_POST = array_replace($datosEditar, ['descripcionAlojamiento' => 'Descripcion nueva']);
+$estado = gestaloLeerDecision('inmueble_actualizar', 1, $csrf);
+gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_actualizar', 1, 'Empresa');
+$idUnico = (int) $estado['pendiente']['antes']['alojamiento']['idAlojamiento'];
+$pdo->exec("UPDATE alojamientos SET descripcion = 'Cambio posterior' WHERE idAlojamiento = $idUnico");
+$_POST = ['empresa' => '1', 'csrf' => $csrf, 'gestalo_token' => $estado['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
+$aceptada = gestaloLeerDecision('inmueble_actualizar', 1, $csrf);
+try {
+    gestaloConfirmarProcesamiento($aceptada, $pdo, 'inmueble_actualizar', 1, 'Empresa');
+    throw new RuntimeException('Confirma con datos del alojamiento que ya cambiaron.');
+} catch (DomainException $e) {
+    verificarConfirmacion(str_contains($e->getMessage(), 'cambiaron'), 'No informa del cambio concurrente.');
+}
+$pdo->exec("UPDATE alojamientos SET descripcion = 'Descripcion original' WHERE idAlojamiento = 1");
+$datosEditarAlojamiento = ['idAlojamiento' => '1', 'idInmueble' => '1', 'nombreAlojamiento' => 'Habitación',
+    'tipoMoneda' => 'PEN', 'precio' => '0.00',
+    'descripcionAlojamiento' => 'Descripcion original', 'disponible' => '1', 'habilitado' => '1'];
+$_POST = $datosEditarAlojamiento;
+verificarConfirmacion(gestaloDatosConfirmacion($pdo, 'alojamiento_actualizar', 1, 'Empresa')['sinCambios'],
+    'No detecta un alojamiento sin cambios con descripcion.');
+$_POST['descripcionAlojamiento'] = 'Descripcion <editada>';
+$estado = gestaloLeerDecision('alojamiento_actualizar', 1, $csrf);
+gestaloConfirmarProcesamiento($estado, $pdo, 'alojamiento_actualizar', 1, 'Empresa');
+$detalles = array_column($estado['pendiente']['detalles'], null, 'etiqueta');
+verificarConfirmacion(!$estado['pendiente']['sinCambios']
+    && $detalles['Descripción del alojamiento']['anterior'] === 'Descripcion original'
+    && $detalles['Descripción del alojamiento']['nuevo'] === 'Descripcion <editada>',
+    'El popup omite el cambio de descripcion o los valores anteriores y nuevos.');
+$pdo->exec("UPDATE alojamientos SET descripcion = 'Cambio concurrente' WHERE idAlojamiento = 1");
+$_POST = ['empresa' => '1', 'csrf' => $csrf, 'gestalo_token' => $estado['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
+$aceptada = gestaloLeerDecision('alojamiento_actualizar', 1, $csrf);
+try {
+    gestaloConfirmarProcesamiento($aceptada, $pdo, 'alojamiento_actualizar', 1, 'Empresa');
+    throw new RuntimeException('Acepta editar una descripcion que cambio desde la confirmacion.');
+} catch (DomainException $e) {
+    verificarConfirmacion(str_contains($e->getMessage(), 'cambiaron'), 'No informa del cambio concurrente de descripcion.');
+}
+$_POST = array_replace($datosEditarAlojamiento, ['descripcionAlojamiento' => 'Cambio concurrente', 'precio' => '0']);
+verificarConfirmacion(gestaloDatosConfirmacion($pdo, 'alojamiento_actualizar', 1, 'Empresa')['sinCambios'],
+    'El precio cero no se compara con su representacion decimal canonica.');
+$_POST['tipoMoneda'] = 'EUR';
+$_POST['precio'] = '15.75';
+$estado = gestaloLeerDecision('alojamiento_actualizar', 1, $csrf);
+gestaloConfirmarProcesamiento($estado, $pdo, 'alojamiento_actualizar', 1, 'Empresa');
+$detalles = array_column($estado['pendiente']['detalles'], null, 'etiqueta');
+verificarConfirmacion(!$estado['pendiente']['sinCambios']
+    && $detalles['Tipo de moneda']['anterior'] === 'PEN' && $detalles['Tipo de moneda']['nuevo'] === 'EUR'
+    && $detalles['Precio']['anterior'] === '0.00' && $detalles['Precio']['nuevo'] === '15.75',
+    'La confirmacion no compara moneda y precio anteriores y nuevos.');
+$pdo->exec("UPDATE alojamientos SET precio = '1.00' WHERE idAlojamiento = 1");
+$_POST = ['empresa' => '1', 'csrf' => $csrf, 'gestalo_token' => $estado['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
+$aceptada = gestaloLeerDecision('alojamiento_actualizar', 1, $csrf);
+try {
+    gestaloConfirmarProcesamiento($aceptada, $pdo, 'alojamiento_actualizar', 1, 'Empresa');
+    throw new RuntimeException('Acepta un precio que cambio desde la confirmacion.');
+} catch (DomainException $e) {
+    verificarConfirmacion(str_contains($e->getMessage(), 'cambiaron'), 'No informa del cambio concurrente de precio.');
+}
 echo "Pruebas de confirmaciones: correctas.\n";

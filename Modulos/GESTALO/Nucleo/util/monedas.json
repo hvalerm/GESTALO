@@ -1,0 +1,1039 @@
+{
+    "fecha": "2026-12-05",
+    "cldr": "49",
+    "fuente": "https://github.com/unicode-org/cldr-json/tree/7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+    "simbolosFuente": "https://registry.npmjs.org/cldr-numbers-full/-/cldr-numbers-full-49.0.0.tgz",
+    "simbolosComplementarios": [
+        "https://github.com/bengourley/currency-symbol-map/blob/master/map.js",
+        "https://www.rbz.co.zw/index.php/publications-notices/notices/press-release/1419-press-statement-introduction-of-zimbabwe-gold-zig-currency-code-zwg"
+    ],
+    "licencia": "https://www.unicode.org/license.txt",
+    "monedas": {
+        "AED": {
+            "simbolo": "د.إ.",
+            "paises": [
+                "Emiratos Árabes Unidos"
+            ]
+        },
+        "AFN": {
+            "simbolo": "؋",
+            "paises": [
+                "Afganistán"
+            ]
+        },
+        "ALL": {
+            "simbolo": "Lekë",
+            "paises": [
+                "Albania"
+            ]
+        },
+        "AMD": {
+            "simbolo": "֏",
+            "paises": [
+                "Armenia"
+            ]
+        },
+        "AOA": {
+            "simbolo": "Kz",
+            "paises": [
+                "Angola"
+            ]
+        },
+        "ARS": {
+            "simbolo": "$",
+            "paises": [
+                "Argentina"
+            ]
+        },
+        "AUD": {
+            "simbolo": "$",
+            "paises": [
+                "Australia",
+                "Isla Norfolk",
+                "Isla de Navidad",
+                "Islas Cocos",
+                "Islas Heard y McDonald",
+                "Kiribati",
+                "Nauru",
+                "Tuvalu"
+            ]
+        },
+        "AWG": {
+            "simbolo": "Afl.",
+            "paises": [
+                "Aruba"
+            ]
+        },
+        "AZN": {
+            "simbolo": "₼",
+            "paises": [
+                "Azerbaiyán"
+            ]
+        },
+        "BAM": {
+            "simbolo": "KM",
+            "paises": [
+                "Bosnia y Herzegovina"
+            ]
+        },
+        "BBD": {
+            "simbolo": "$",
+            "paises": [
+                "Barbados"
+            ]
+        },
+        "BDT": {
+            "simbolo": "৳",
+            "paises": [
+                "Bangladés"
+            ]
+        },
+        "BHD": {
+            "simbolo": "د.ب.",
+            "paises": [
+                "Baréin"
+            ]
+        },
+        "BIF": {
+            "simbolo": "FBu",
+            "paises": [
+                "Burundi"
+            ]
+        },
+        "BMD": {
+            "simbolo": "$",
+            "paises": [
+                "Bermudas"
+            ]
+        },
+        "BND": {
+            "simbolo": "$",
+            "paises": [
+                "Brunéi"
+            ]
+        },
+        "BOB": {
+            "simbolo": "Bs",
+            "paises": [
+                "Bolivia"
+            ]
+        },
+        "BRL": {
+            "simbolo": "R$",
+            "paises": [
+                "Brasil"
+            ]
+        },
+        "BSD": {
+            "simbolo": "$",
+            "paises": [
+                "Bahamas"
+            ]
+        },
+        "BTN": {
+            "simbolo": "Nu.",
+            "paises": [
+                "Bután"
+            ]
+        },
+        "BWP": {
+            "simbolo": "P",
+            "paises": [
+                "Botsuana"
+            ]
+        },
+        "BYN": {
+            "simbolo": "р.",
+            "paises": [
+                "Bielorrusia"
+            ]
+        },
+        "BZD": {
+            "simbolo": "$",
+            "paises": [
+                "Belice"
+            ]
+        },
+        "CAD": {
+            "simbolo": "$",
+            "paises": [
+                "Canadá"
+            ]
+        },
+        "CDF": {
+            "simbolo": "FC",
+            "paises": [
+                "República Democrática del Congo"
+            ]
+        },
+        "CHF": {
+            "simbolo": "Fr.",
+            "paises": [
+                "Liechtenstein",
+                "Suiza"
+            ]
+        },
+        "CLP": {
+            "simbolo": "$",
+            "paises": [
+                "Chile"
+            ]
+        },
+        "CNY": {
+            "simbolo": "¥",
+            "paises": [
+                "China"
+            ]
+        },
+        "COP": {
+            "simbolo": "$",
+            "paises": [
+                "Colombia"
+            ]
+        },
+        "CRC": {
+            "simbolo": "₡",
+            "paises": [
+                "Costa Rica"
+            ]
+        },
+        "CUP": {
+            "simbolo": "$",
+            "paises": [
+                "Cuba"
+            ]
+        },
+        "CVE": {
+            "simbolo": "$",
+            "paises": [
+                "Cabo Verde"
+            ]
+        },
+        "CZK": {
+            "simbolo": "Kč",
+            "paises": [
+                "Chequia"
+            ]
+        },
+        "DJF": {
+            "simbolo": "Fdj",
+            "paises": [
+                "Yibuti"
+            ]
+        },
+        "DKK": {
+            "simbolo": "kr",
+            "paises": [
+                "Dinamarca",
+                "Groenlandia",
+                "Islas Feroe"
+            ]
+        },
+        "DOP": {
+            "simbolo": "$",
+            "paises": [
+                "República Dominicana"
+            ]
+        },
+        "DZD": {
+            "simbolo": "د.ج.",
+            "paises": [
+                "Argelia"
+            ]
+        },
+        "EGP": {
+            "simbolo": "E£",
+            "paises": [
+                "Egipto"
+            ]
+        },
+        "ERN": {
+            "simbolo": "Nfk",
+            "paises": [
+                "Eritrea"
+            ]
+        },
+        "ETB": {
+            "simbolo": "ብር",
+            "paises": [
+                "Etiopía"
+            ]
+        },
+        "EUR": {
+            "simbolo": "€",
+            "paises": [
+                "Alemania",
+                "Andorra",
+                "Austria",
+                "Bulgaria",
+                "Bélgica",
+                "Canarias",
+                "Ceuta y Melilla",
+                "Chipre",
+                "Ciudad del Vaticano",
+                "Croacia",
+                "Eslovaquia",
+                "Eslovenia",
+                "España",
+                "Estonia",
+                "Finlandia",
+                "Francia",
+                "Grecia",
+                "Guadalupe",
+                "Guayana Francesa",
+                "Irlanda",
+                "Islas Aland",
+                "Italia",
+                "Kosovo",
+                "Letonia",
+                "Lituania",
+                "Luxemburgo",
+                "Malta",
+                "Martinica",
+                "Mayotte",
+                "Montenegro",
+                "Mónaco",
+                "Países Bajos",
+                "Portugal",
+                "Reunión",
+                "San Bartolomé",
+                "San Marino",
+                "San Martín",
+                "San Pedro y Miquelón",
+                "Territorios Australes Franceses"
+            ]
+        },
+        "FJD": {
+            "simbolo": "$",
+            "paises": [
+                "Fiyi"
+            ]
+        },
+        "FKP": {
+            "simbolo": "£",
+            "paises": [
+                "Islas Malvinas"
+            ]
+        },
+        "GBP": {
+            "simbolo": "£",
+            "paises": [
+                "Guernesey",
+                "Isla de Man",
+                "Islas Georgia del Sur y Sandwich del Sur",
+                "Jersey",
+                "Reino Unido",
+                "Tristán de Acuña"
+            ]
+        },
+        "GEL": {
+            "simbolo": "₾",
+            "paises": [
+                "Georgia"
+            ]
+        },
+        "GHS": {
+            "simbolo": "GH₵",
+            "paises": [
+                "Ghana"
+            ]
+        },
+        "GIP": {
+            "simbolo": "£",
+            "paises": [
+                "Gibraltar"
+            ]
+        },
+        "GMD": {
+            "simbolo": "D",
+            "paises": [
+                "Gambia"
+            ]
+        },
+        "GNF": {
+            "simbolo": "FG",
+            "paises": [
+                "Guinea"
+            ]
+        },
+        "GTQ": {
+            "simbolo": "Q",
+            "paises": [
+                "Guatemala"
+            ]
+        },
+        "GYD": {
+            "simbolo": "$",
+            "paises": [
+                "Guyana"
+            ]
+        },
+        "HKD": {
+            "simbolo": "$",
+            "paises": [
+                "RAE de Hong Kong (China)"
+            ]
+        },
+        "HNL": {
+            "simbolo": "L",
+            "paises": [
+                "Honduras"
+            ]
+        },
+        "HTG": {
+            "simbolo": "G",
+            "paises": [
+                "Haití"
+            ]
+        },
+        "HUF": {
+            "simbolo": "Ft",
+            "paises": [
+                "Hungría"
+            ]
+        },
+        "IDR": {
+            "simbolo": "Rp",
+            "paises": [
+                "Indonesia"
+            ]
+        },
+        "ILS": {
+            "simbolo": "₪",
+            "paises": [
+                "Israel",
+                "Territorios Palestinos"
+            ]
+        },
+        "INR": {
+            "simbolo": "₹",
+            "paises": [
+                "Bután",
+                "India"
+            ]
+        },
+        "IQD": {
+            "simbolo": "د.ع.",
+            "paises": [
+                "Irak"
+            ]
+        },
+        "IRR": {
+            "simbolo": "ریال",
+            "paises": [
+                "Irán"
+            ]
+        },
+        "ISK": {
+            "simbolo": "kr",
+            "paises": [
+                "Islandia"
+            ]
+        },
+        "JMD": {
+            "simbolo": "$",
+            "paises": [
+                "Jamaica"
+            ]
+        },
+        "JOD": {
+            "simbolo": "د.أ.",
+            "paises": [
+                "Jordania",
+                "Territorios Palestinos"
+            ]
+        },
+        "JPY": {
+            "simbolo": "¥",
+            "paises": [
+                "Japón"
+            ]
+        },
+        "KES": {
+            "simbolo": "Ksh",
+            "paises": [
+                "Kenia"
+            ]
+        },
+        "KGS": {
+            "simbolo": "⃀",
+            "paises": [
+                "Kirguistán"
+            ]
+        },
+        "KHR": {
+            "simbolo": "៛",
+            "paises": [
+                "Camboya"
+            ]
+        },
+        "KMF": {
+            "simbolo": "CF",
+            "paises": [
+                "Comoras"
+            ]
+        },
+        "KPW": {
+            "simbolo": "₩",
+            "paises": [
+                "Corea del Norte"
+            ]
+        },
+        "KRW": {
+            "simbolo": "₩",
+            "paises": [
+                "Corea del Sur"
+            ]
+        },
+        "KWD": {
+            "simbolo": "د.ك.",
+            "paises": [
+                "Kuwait"
+            ]
+        },
+        "KYD": {
+            "simbolo": "$",
+            "paises": [
+                "Islas Caimán"
+            ]
+        },
+        "KZT": {
+            "simbolo": "₸",
+            "paises": [
+                "Kazajistán"
+            ]
+        },
+        "LAK": {
+            "simbolo": "₭",
+            "paises": [
+                "Laos"
+            ]
+        },
+        "LBP": {
+            "simbolo": "L£",
+            "paises": [
+                "Líbano"
+            ]
+        },
+        "LKR": {
+            "simbolo": "Rs",
+            "paises": [
+                "Sri Lanka"
+            ]
+        },
+        "LRD": {
+            "simbolo": "$",
+            "paises": [
+                "Liberia"
+            ]
+        },
+        "LSL": {
+            "simbolo": "M",
+            "paises": [
+                "Lesoto"
+            ]
+        },
+        "LYD": {
+            "simbolo": "د.ل.",
+            "paises": [
+                "Libia"
+            ]
+        },
+        "MAD": {
+            "simbolo": "د.م.",
+            "paises": [
+                "Marruecos",
+                "Sáhara Occidental"
+            ]
+        },
+        "MDL": {
+            "simbolo": "L",
+            "paises": [
+                "Moldavia"
+            ]
+        },
+        "MGA": {
+            "simbolo": "Ar",
+            "paises": [
+                "Madagascar"
+            ]
+        },
+        "MKD": {
+            "simbolo": "ден.",
+            "paises": [
+                "Macedonia del Norte"
+            ]
+        },
+        "MMK": {
+            "simbolo": "K",
+            "paises": [
+                "Myanmar (Birmania)"
+            ]
+        },
+        "MNT": {
+            "simbolo": "₮",
+            "paises": [
+                "Mongolia"
+            ]
+        },
+        "MOP": {
+            "simbolo": "MOP$",
+            "paises": [
+                "RAE de Macao (China)"
+            ]
+        },
+        "MRU": {
+            "simbolo": "أ.م.",
+            "paises": [
+                "Mauritania"
+            ]
+        },
+        "MUR": {
+            "simbolo": "Rs",
+            "paises": [
+                "Mauricio"
+            ]
+        },
+        "MVR": {
+            "simbolo": "Rf",
+            "paises": [
+                "Maldivas"
+            ]
+        },
+        "MWK": {
+            "simbolo": "MK",
+            "paises": [
+                "Malaui"
+            ]
+        },
+        "MXN": {
+            "simbolo": "$",
+            "paises": [
+                "México"
+            ]
+        },
+        "MYR": {
+            "simbolo": "RM",
+            "paises": [
+                "Malasia"
+            ]
+        },
+        "MZN": {
+            "simbolo": "MTn",
+            "paises": [
+                "Mozambique"
+            ]
+        },
+        "NAD": {
+            "simbolo": "$",
+            "paises": [
+                "Namibia"
+            ]
+        },
+        "NGN": {
+            "simbolo": "₦",
+            "paises": [
+                "Nigeria"
+            ]
+        },
+        "NIO": {
+            "simbolo": "C$",
+            "paises": [
+                "Nicaragua"
+            ]
+        },
+        "NOK": {
+            "simbolo": "kr",
+            "paises": [
+                "Isla Bouvet",
+                "Noruega",
+                "Svalbard y Jan Mayen"
+            ]
+        },
+        "NPR": {
+            "simbolo": "Rs",
+            "paises": [
+                "Nepal"
+            ]
+        },
+        "NZD": {
+            "simbolo": "$",
+            "paises": [
+                "Islas Cook",
+                "Islas Pitcairn",
+                "Niue",
+                "Nueva Zelanda",
+                "Tokelau"
+            ]
+        },
+        "OMR": {
+            "simbolo": "ر.ع.",
+            "paises": [
+                "Omán"
+            ]
+        },
+        "PAB": {
+            "simbolo": "B/.",
+            "paises": [
+                "Panamá"
+            ]
+        },
+        "PEN": {
+            "simbolo": "S/.",
+            "paises": [
+                "Perú"
+            ]
+        },
+        "PGK": {
+            "simbolo": "K",
+            "paises": [
+                "Papúa Nueva Guinea"
+            ]
+        },
+        "PHP": {
+            "simbolo": "₱",
+            "paises": [
+                "Filipinas"
+            ]
+        },
+        "PKR": {
+            "simbolo": "Rs",
+            "paises": [
+                "Pakistán"
+            ]
+        },
+        "PLN": {
+            "simbolo": "zł",
+            "paises": [
+                "Polonia"
+            ]
+        },
+        "PYG": {
+            "simbolo": "₲",
+            "paises": [
+                "Paraguay"
+            ]
+        },
+        "QAR": {
+            "simbolo": "ر.ق.",
+            "paises": [
+                "Catar"
+            ]
+        },
+        "RON": {
+            "simbolo": "L",
+            "paises": [
+                "Rumanía"
+            ]
+        },
+        "RSD": {
+            "simbolo": "Дин.",
+            "paises": [
+                "Serbia"
+            ]
+        },
+        "RUB": {
+            "simbolo": "₽",
+            "paises": [
+                "Rusia"
+            ]
+        },
+        "RWF": {
+            "simbolo": "RF",
+            "paises": [
+                "Ruanda"
+            ]
+        },
+        "SAR": {
+            "simbolo": "ر.س.",
+            "paises": [
+                "Arabia Saudí"
+            ]
+        },
+        "SBD": {
+            "simbolo": "$",
+            "paises": [
+                "Islas Salomón"
+            ]
+        },
+        "SCR": {
+            "simbolo": "SR",
+            "paises": [
+                "Seychelles"
+            ]
+        },
+        "SDG": {
+            "simbolo": "ج.س.",
+            "paises": [
+                "Sudán"
+            ]
+        },
+        "SEK": {
+            "simbolo": "kr",
+            "paises": [
+                "Suecia"
+            ]
+        },
+        "SGD": {
+            "simbolo": "$",
+            "paises": [
+                "Singapur"
+            ]
+        },
+        "SHP": {
+            "simbolo": "£",
+            "paises": [
+                "Isla de la Ascensión",
+                "Santa Elena"
+            ]
+        },
+        "SLE": {
+            "simbolo": "Le",
+            "paises": [
+                "Sierra Leona"
+            ]
+        },
+        "SOS": {
+            "simbolo": "S",
+            "paises": [
+                "Somalia"
+            ]
+        },
+        "SRD": {
+            "simbolo": "$",
+            "paises": [
+                "Surinam"
+            ]
+        },
+        "SSP": {
+            "simbolo": "£",
+            "paises": [
+                "Sudán del Sur"
+            ]
+        },
+        "STN": {
+            "simbolo": "Db",
+            "paises": [
+                "Santo Tomé y Príncipe"
+            ]
+        },
+        "SYP": {
+            "simbolo": "£",
+            "paises": [
+                "Siria"
+            ]
+        },
+        "SZL": {
+            "simbolo": "E",
+            "paises": [
+                "Esuatini"
+            ]
+        },
+        "THB": {
+            "simbolo": "฿",
+            "paises": [
+                "Tailandia"
+            ]
+        },
+        "TJS": {
+            "simbolo": "сом.",
+            "paises": [
+                "Tayikistán"
+            ]
+        },
+        "TMT": {
+            "simbolo": "T",
+            "paises": [
+                "Turkmenistán"
+            ]
+        },
+        "TND": {
+            "simbolo": "د.ت.",
+            "paises": [
+                "Túnez"
+            ]
+        },
+        "TOP": {
+            "simbolo": "T$",
+            "paises": [
+                "Tonga"
+            ]
+        },
+        "TRY": {
+            "simbolo": "₺",
+            "paises": [
+                "Turquía"
+            ]
+        },
+        "TTD": {
+            "simbolo": "$",
+            "paises": [
+                "Trinidad y Tobago"
+            ]
+        },
+        "TWD": {
+            "simbolo": "NT$",
+            "paises": [
+                "Taiwán"
+            ]
+        },
+        "TZS": {
+            "simbolo": "TSh",
+            "paises": [
+                "Tanzania"
+            ]
+        },
+        "UAH": {
+            "simbolo": "₴",
+            "paises": [
+                "Ucrania"
+            ]
+        },
+        "UGX": {
+            "simbolo": "USh",
+            "paises": [
+                "Uganda"
+            ]
+        },
+        "USD": {
+            "simbolo": "$",
+            "paises": [
+                "Caribe neerlandés",
+                "Diego García",
+                "Ecuador",
+                "El Salvador",
+                "Estados Unidos",
+                "Guam",
+                "Haití",
+                "Islas Marianas del Norte",
+                "Islas Marshall",
+                "Islas Turcas y Caicos",
+                "Islas Vírgenes Británicas",
+                "Islas Vírgenes de EE. UU.",
+                "Islas menores alejadas de EE. UU.",
+                "Micronesia",
+                "Palaos",
+                "Panamá",
+                "Puerto Rico",
+                "Samoa Americana",
+                "Territorio Británico del Océano Índico",
+                "Timor-Leste",
+                "Zimbabue"
+            ]
+        },
+        "UYU": {
+            "simbolo": "$",
+            "paises": [
+                "Uruguay"
+            ]
+        },
+        "UZS": {
+            "simbolo": "soʻm",
+            "paises": [
+                "Uzbekistán"
+            ]
+        },
+        "VES": {
+            "simbolo": "Bs.S",
+            "paises": [
+                "Venezuela"
+            ]
+        },
+        "VND": {
+            "simbolo": "₫",
+            "paises": [
+                "Vietnam"
+            ]
+        },
+        "VUV": {
+            "simbolo": "VT",
+            "paises": [
+                "Vanuatu"
+            ]
+        },
+        "WST": {
+            "simbolo": "WS$",
+            "paises": [
+                "Samoa"
+            ]
+        },
+        "XAF": {
+            "simbolo": "FCFA",
+            "paises": [
+                "Camerún",
+                "Chad",
+                "Congo",
+                "Gabón",
+                "Guinea Ecuatorial",
+                "República Centroafricana"
+            ]
+        },
+        "XCD": {
+            "simbolo": "$",
+            "paises": [
+                "Anguila",
+                "Antigua y Barbuda",
+                "Dominica",
+                "Granada",
+                "Montserrat",
+                "San Cristóbal y Nieves",
+                "San Vicente y las Granadinas",
+                "Santa Lucía"
+            ]
+        },
+        "XCG": {
+            "simbolo": "Cg.",
+            "paises": [
+                "Curazao",
+                "Sint Maarten"
+            ]
+        },
+        "XOF": {
+            "simbolo": "F CFA",
+            "paises": [
+                "Benín",
+                "Burkina Faso",
+                "Côte d’Ivoire",
+                "Guinea-Bisáu",
+                "Mali",
+                "Níger",
+                "Senegal",
+                "Togo"
+            ]
+        },
+        "XPF": {
+            "simbolo": "CFPF",
+            "paises": [
+                "Nueva Caledonia",
+                "Polinesia Francesa",
+                "Wallis y Futuna"
+            ]
+        },
+        "YER": {
+            "simbolo": "ر.ي.",
+            "paises": [
+                "Yemen"
+            ]
+        },
+        "ZAR": {
+            "simbolo": "R",
+            "paises": [
+                "Lesoto",
+                "Namibia",
+                "Sudáfrica"
+            ]
+        },
+        "ZMW": {
+            "simbolo": "ZK",
+            "paises": [
+                "Zambia"
+            ]
+        },
+        "ZWG": {
+            "simbolo": "ZiG",
+            "paises": [
+                "Zimbabue"
+            ]
+        }
+    }
+}

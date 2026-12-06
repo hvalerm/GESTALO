@@ -1,5 +1,52 @@
 Configuracion de GESTALO
 
+Estructura segun los submenus
+----------------------------
+Configuracion/
+  MisPropiedades/
+    Inmuebles/
+      Crear/
+        crear.php
+        detalle.php
+      Habilitar/
+        habilitar.php
+      Actualizar/
+        actualizar.php
+      Eliminar/
+        eliminar.php
+        detalle.php
+    Alojamientos/
+      Crear/
+        crear.php
+      Habilitar/
+        habilitar.php
+      Actualizar/
+        actualizar.php
+      Eliminar/
+        eliminar.php
+        detalle.php
+  util/
+    interacciones.php
+    tarifa.php
+  README.txt
+
+Cada acceso del menu es una carpeta dentro de su submenu, con su pagina
+principal del mismo nombre y los archivos que solo usa ese acceso (fichas,
+recursos propios). util contiene recursos compartidos internos
+y debe estar protegido contra acceso HTTP directo, igual que Nucleo/util.
+Los submenus aun sin implementar siguen declarados sin ruta en menuLateral.php;
+no tienen carpetas ni paginas vacias. Solo se usan las rutas nuevas, sin
+compatibilidad con las paginas antiguas de la raiz. Al desplegar, retirar
+esas paginas antiguas y recargar el menu del anfitrion.
+
+Configuracion/util/tarifa.php comparte moneda y precio entre Crear/Actualizar
+alojamientos y Crear/Actualizar inmuebles que se alquilan completos.
+El catalogo local incluye monedas de curso legal vigentes, simbolo y paises/
+territorios, con filtro por codigo, simbolo o pais. El precio es obligatorio,
+no negativo y de hasta dos decimales (maximo 99999999999.99), sin flotantes.
+Ambos valores forman parte de las confirmaciones y del guardado transaccional.
+Tras crear alojamiento quedan bloqueados; Nuevo alojamiento los vacia.
+
 Los avisos de accion y empresa usan un bloque azul destacado con borde
 lateral y el nombre de la empresa en texto mas grande y negrita.
 
@@ -21,7 +68,7 @@ Datos alterados, confirmaciones repetidas o cambios desde la confirmacion
 se rechazan explicitamente. Cancelar conserva el formulario y no guarda.
 No hay confirmacion para los tachos SVG.
 
-interacciones.php presenta el dialogo modal con Cancelar enfocado, fondo
+util/interacciones.php presenta el dialogo modal con Cancelar enfocado, fondo
 bloqueado, animaciones de 0,25 segundos y movimiento reducido. La decision
 se envia tras cerrar, con un limite de un segundo si no termina la animacion.
 Sin JavaScript, Aceptar y Cancelar se envian directamente.
@@ -29,36 +76,40 @@ Los resultados usan un aviso inferior no bloqueante de cuatro segundos,
 verde para acciones realizadas y rojo para cancelaciones. Los errores
 siguen visibles en la pagina. Los resultados redirigidos se consumen una vez.
 
-inmueble_crear.php crea inmuebles con nombre, direccion, zona horaria y estado
-habilitado. Tras el alta redirige a inmueble_detalle.php, que muestra los datos
+MisPropiedades/Inmuebles/Crear/crear.php crea inmuebles con nombre, direccion, zona horaria y estado
+habilitado. Tras el alta redirige a detalle.php en la misma carpeta, que muestra los datos
 guardados y permite ir a crear un alojamiento para ese inmueble. El formulario
 tambien lista los inmuebles de la empresa con filtros por nombre, direccion y
 zona horaria.
 
-alojamiento_crear.php es el formulario compartido por el acceso de
-Configuracion > Alojamientos > Crear y por el boton en el detalle del inmueble.
+MisPropiedades/Alojamientos/Crear/crear.php es el formulario compartido por el acceso de
+Configuracion > Mis propiedades > Alojamientos > Crear y por el boton en el detalle del inmueble.
 Permite seleccionar un inmueble no eliminado de la empresa, ingresar el nombre
 del alojamiento y marcar Disponible y Habilitado.
+Incluye una descripcion opcional de hasta 2500 caracteres, guardada en
+alojamientos.descripcion e incluida en la confirmacion. Tras crear o recargar,
+se conserva visible y bloqueada junto al nombre. Nuevo alojamiento vacia
+nombre y descripcion, y mantiene el inmueble y las casillas guardadas.
 
 Ambos registros requieren que la empresa ya tenga su correspondencia en
 gestalo.empresas. Cada pagina privada valida requerirSesion(), la empresa y la
 habilitacion exacta de GESTALO mediante empresaModulo('GESTALO'). Las paginas
 embebidas conservan embed=1 en sus enlaces y redirecciones.
 
-inmueble_habilitar.php muestra la empresa, los filtros y el listado de sus
+MisPropiedades/Inmuebles/Habilitar/habilitar.php muestra la empresa, los filtros y el listado de sus
 inmuebles. Cada fila no eliminada permite Habilitar (verde) o Deshabilitar
 (rojo) mediante POST con CSRF, segun el estado actual. El cambio afecta
 unicamente al inmueble de esa empresa y conserva los filtros y embed al
 redirigir. Actualizar inmuebles vuelve a consultar el listado.
 
-alojamiento_habilitar.php aplica el mismo flujo a alojamientos. Muestra la
+MisPropiedades/Alojamientos/Habilitar/habilitar.php aplica el mismo flujo a alojamientos. Muestra la
 empresa, filtros por nombre de alojamiento e inmueble y Actualizar
 alojamientos. Cada fila permite Habilitar (verde) o Deshabilitar (rojo) segun
 su estado, sin modificar disponible ni el estado del inmueble. Los registros
 eliminados no se cargan. Las consultas incluyen alojamientos
 deshabilitados para poder volver a habilitarlos.
 
-inmueble_actualizar.php permite filtrar los nombres del combo y seleccionar
+MisPropiedades/Inmuebles/Actualizar/actualizar.php permite filtrar los nombres del combo y seleccionar
 un inmueble no eliminado de la empresa. A la derecha muestra sus alojamientos
 (incluidos deshabilitados, pero nunca eliminados).
 Debajo permite editar nombre, direccion y zona horaria; cada boton con SVG
@@ -69,18 +120,21 @@ evitar nombres duplicados entre solicitudes concurrentes. No cambia los
 estados ni las asignaciones. El guardado usa POST con CSRF y redireccion 303
 conservando empresa, inmueble seleccionado y embed.
 
-alojamiento_actualizar.php sigue el mismo flujo con un combo filtrable de
+MisPropiedades/Alojamientos/Actualizar/actualizar.php sigue el mismo flujo con un combo filtrable de
 alojamientos no eliminados, incluidos los deshabilitados. A la derecha muestra
 los alojamientos del inmueble actualmente asignado, con su estado.
-Permite editar nombre, inmueble asignado, Disponible y Habilitado. El tacho
-SVG limpia el nombre. El inmueble destino debe existir, no estar eliminado
+Permite editar nombre, descripcion opcional (hasta 2500 caracteres), inmueble
+asignado, Disponible y Habilitado. Los tachos SVG limpian nombre y descripcion.
+La descripcion se carga de la base, se compara en la confirmacion y se guarda
+con el resto de los datos; puede vaciarse y se conserva al cancelar.
+El inmueble destino debe existir, no estar eliminado
 y pertenecer a la misma empresa; puede estar inhabilitado, como al crear.
 Guardar usa POST con CSRF, transaccion y redireccion 303 conservando empresa,
 alojamiento y embed. Tras guardar una reasignacion, la tabla muestra el nuevo
 inmueble; cambiar el combo de destino sin guardar no modifica la asignacion.
 
-inmueble_eliminar.php lista los inmuebles de la empresa con filtros y Actualizar
-inmuebles. Seleccionar un registro no eliminado abre inmueble_eliminar_detalle.php,
+MisPropiedades/Inmuebles/Eliminar/eliminar.php lista los inmuebles de la empresa con filtros y Actualizar
+inmuebles. Seleccionar un registro no eliminado abre detalle.php en la misma carpeta,
 con sus datos y los alojamientos asignados a la derecha. Eliminar en una fila
 solicita confirmacion y elimina logicamente solo ese alojamiento.
 
@@ -103,9 +157,9 @@ al detalle y la del inmueble vuelve al listado, con un aviso consumido una vez.
 La vista previa muestra los cambios en la respuesta actual, sin conservarlos
 en la siguiente solicitud ni modificar la base de produccion.
 
-alojamiento_eliminar.php lista los alojamientos no eliminados de la empresa,
+MisPropiedades/Alojamientos/Eliminar/eliminar.php lista los alojamientos no eliminados de la empresa,
 incluidos los deshabilitados, con filtros por nombre e inmueble y Actualizar
-alojamientos. Seleccionar abre alojamiento_eliminar_detalle.php con los datos
+alojamientos. Seleccionar abre detalle.php en la misma carpeta con los datos
 del alojamiento y su inmueble a la derecha. El boton rojo Eliminar alojamiento
 solicita confirmacion previa y reutiliza la eliminacion logica individual,
 con CSRF, token de un solo uso y comprobacion transaccional de los datos.

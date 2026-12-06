@@ -1,5 +1,49 @@
 Configuracion de GESTALO
 
+Estructura segun los submenus
+----------------------------
+Configuracion/
+  MisPropiedades/
+    Inmuebles/
+      Crear/
+        crear.php
+        detalle.php
+      Habilitar/
+        habilitar.php
+      Actualizar/
+        actualizar.php
+      Eliminar/
+        eliminar.php
+        detalle.php
+    Alojamientos/
+      Crear/
+        crear.php
+      Habilitar/
+        habilitar.php
+      Actualizar/
+        actualizar.php
+      Eliminar/
+        eliminar.php
+        detalle.php
+  util/
+    interacciones.php
+    tarifa.php
+  README.txt
+
+La estructura y las rutas coinciden con el modulo desplegable. Cada acceso
+del menu es una carpeta con su pagina principal del mismo nombre y los
+archivos que solo usa ese acceso; util/interacciones.php es un recurso interno
+compartido, no una pagina publica. El router permite solo las nuevas paginas
+y no expone util ni mantiene las rutas antiguas de la raiz. Las opciones aun
+sin implementar siguen en el menu sin carpetas ni archivos vacios.
+
+Configuracion/util/tarifa.php comparte los campos de moneda y precio entre
+los cuatro formularios. El catalogo local incluye monedas vigentes, simbolos
+y paises/territorios, con filtro por codigo, simbolo o pais. Precio admite cero
+y hasta dos decimales, con maximo 99999999999.99. Se guardan y confirman juntos;
+la vista previa sigue usando datos ficticios, sin modificar una base real.
+Nuevo alojamiento vacia moneda y precio tras mostrar el resultado bloqueado.
+
 Los avisos de accion y empresa usan un bloque azul destacado con borde
 lateral y el nombre de la empresa en texto mas grande y negrita.
 
@@ -25,6 +69,9 @@ Esta carpeta representa la configuracion propia del modulo en la vista previa.
 Inmuebles > Crear valida los campos, guarda en SQLite temporal y redirige al
 detalle ficticio con acceso para crear un alojamiento. Alojamientos > Crear
 permite seleccionar los inmuebles de prueba y marcar Disponible/Habilitado.
+Incluye una descripcion opcional de hasta 2500 caracteres, validada e incluida
+en la confirmacion. Tras crear o recargar se conserva visible y bloqueada.
+Nuevo alojamiento vacia nombre y descripcion y conserva inmueble y casillas.
 Los datos de la vista previa no se conservan al terminar cada solicitud.
 La tabla de inmuebles filtra por nombre, direccion y zona horaria.
 Las demas opciones sin pagina siguen mostrando construccion desde el panel.
@@ -44,9 +91,12 @@ nombres en uso por otro inmueble de la empresa. Los cambios de esta pagina
 se muestran en la respuesta, pero se pierden al recargar la vista previa.
 
 Alojamientos > Actualizar datos permite filtrar los nombres del combo y
-editar nombre, inmueble asignado, Disponible y Habilitado. A la derecha
+editar nombre, descripcion opcional de hasta 2500 caracteres, inmueble
+asignado, Disponible y Habilitado. La descripcion se carga de la base,
+se compara en la confirmacion y se guarda con el resto de los campos.
+Puede vaciarse y se conserva al cancelar. A la derecha
 muestra los alojamientos del inmueble actualmente asignado, actualizado
-tras guardar. El tacho SVG limpia el nombre. Tambien utiliza datos temporales
+tras guardar. Los tachos SVG limpian nombre y descripcion. Tambien utiliza datos temporales
 y no modifica una base de datos real.
 
 Inmuebles > Eliminar muestra filtros, Actualizar inmuebles y enlaces al detalle.

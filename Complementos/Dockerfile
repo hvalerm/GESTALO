@@ -8,7 +8,7 @@ COPY . /var/www/html/
 # Oculta versiones y bloquea el acceso web a código interno, repositorio y SQL
 RUN a2enmod headers rewrite \
  && printf 'ServerTokens Prod\nServerSignature Off\nTraceEnable Off\n' > /etc/apache2/conf-available/seguridad.conf \
- && printf '<DirectoryMatch "(?i)/(?:\\.git|util|tests|Certificados)(?:/|$)">\n    Require all denied\n</DirectoryMatch>\n<LocationMatch "^/Complementos/ElementosVistaBasica/(?!img/OpenDoors\\.png$)">\n    Require all denied\n</LocationMatch>\n<FilesMatch "(?i)(?:\\.(sql|cs|md|pem|crt|key|env|ini|log|bak|ps1|txt)$|^(?:menuLateral|guia)\\.php$)">\n    Require all denied\n</FilesMatch>\nOptions -Indexes\n' >> /etc/apache2/conf-available/seguridad.conf \
+ && printf '<DirectoryMatch "(?i)/(?:\\.git|util|tests|Certificados)(?:/|$)">\n    Require all denied\n</DirectoryMatch>\n<LocationMatch "^/Complementos/ElementosVistaBasica/(?!img/(?:OpenDoors|SIM)\\.png$)">\n    Require all denied\n</LocationMatch>\n<FilesMatch "(?i)(?:\\.(sql|cs|md|pem|crt|key|env|ini|log|bak|ps1|txt)$|^(?:menuLateral|guia)\\.php$)">\n    Require all denied\n</FilesMatch>\nOptions -Indexes\n' >> /etc/apache2/conf-available/seguridad.conf \
  && printf '<Directory /var/www/html>\n    Options +FollowSymLinks -MultiViews\n    AllowOverrideList RewriteEngine RewriteRule\n</Directory>\n' >> /etc/apache2/conf-available/seguridad.conf \
  && a2enconf seguridad \
  && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \

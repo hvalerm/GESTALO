@@ -14,22 +14,22 @@ function baseEliminaciones(): PDO
     $pdo->exec('PRAGMA foreign_keys = ON');
     $pdo->exec('CREATE TABLE empresas (idEmpresa INTEGER PRIMARY KEY)');
     $pdo->exec('INSERT INTO empresas VALUES (1), (2)');
-    $pdo->exec('CREATE TABLE inmuebles (idInmueble INTEGER PRIMARY KEY, idEmpresa INTEGER, nombreInmueble TEXT, direccionInmueble TEXT, zonaHoraria TEXT, habilitado INTEGER, eliminado INTEGER,
+    $pdo->exec('CREATE TABLE inmuebles (idInmueble INTEGER PRIMARY KEY, idEmpresa INTEGER, nombreInmueble TEXT, direccionInmueble TEXT, zonaHoraria TEXT, habilitado INTEGER, eliminado INTEGER, esAlojamiento INTEGER NOT NULL DEFAULT 0,
         UNIQUE (idEmpresa, idInmueble), FOREIGN KEY (idEmpresa) REFERENCES empresas (idEmpresa) ON DELETE RESTRICT ON UPDATE RESTRICT)');
-    $pdo->exec('CREATE TABLE alojamientos (idAlojamiento INTEGER PRIMARY KEY, idEmpresa INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT, disponible INTEGER, habilitado INTEGER, eliminado INTEGER,
+    $pdo->exec("CREATE TABLE alojamientos (idAlojamiento INTEGER PRIMARY KEY, idEmpresa INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT, disponible INTEGER, habilitado INTEGER, eliminado INTEGER, descripcion TEXT NOT NULL DEFAULT '', tipoMoneda TEXT NOT NULL DEFAULT 'PEN', precio TEXT NOT NULL DEFAULT '0.00',
         UNIQUE (idEmpresa, idInmueble, idAlojamiento), UNIQUE (idEmpresa, idAlojamiento),
-        FOREIGN KEY (idEmpresa, idInmueble) REFERENCES inmuebles (idEmpresa, idInmueble) ON DELETE RESTRICT ON UPDATE RESTRICT)');
+        FOREIGN KEY (idEmpresa, idInmueble) REFERENCES inmuebles (idEmpresa, idInmueble) ON DELETE RESTRICT ON UPDATE RESTRICT)");
     $pdo->exec('CREATE TABLE estancias (idEstancia INTEGER PRIMARY KEY, idEmpresa INTEGER, idAlojamiento INTEGER,
         FOREIGN KEY (idEmpresa, idAlojamiento) REFERENCES alojamientos (idEmpresa, idAlojamiento) ON DELETE RESTRICT ON UPDATE RESTRICT)');
     $pdo->exec('CREATE TABLE personal_tarea (idTarea INTEGER PRIMARY KEY, idEmpresa INTEGER, idAlojamiento INTEGER,
         FOREIGN KEY (idEmpresa, idAlojamiento) REFERENCES alojamientos (idEmpresa, idAlojamiento) ON DELETE RESTRICT ON UPDATE RESTRICT)');
-    $pdo->exec("INSERT INTO inmuebles VALUES
+    $pdo->exec("INSERT INTO inmuebles (idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado) VALUES
         (1, 1, 'Origen', 'Calle 1', 'America/Lima', 1, 0),
         (2, 1, 'Destino deshabilitado', 'Calle 2', 'Europe/Madrid', 0, 0),
         (3, 1, 'Solo historicos', 'Calle 3', 'America/Lima', 0, 0),
         (4, 1, 'Eliminado', 'Calle 4', 'America/Lima', 1, 1),
         (5, 2, 'Otra empresa', 'Calle 5', 'America/Lima', 1, 0)");
-    $pdo->exec("INSERT INTO alojamientos VALUES
+    $pdo->exec("INSERT INTO alojamientos (idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado, eliminado) VALUES
         (1, 1, 1, 'Disponible', 1, 1, 0), (2, 1, 1, 'Deshabilitado', 0, 0, 0),
         (3, 1, 1, 'Historico', 0, 0, 1), (4, 1, 2, 'Ya en destino', 1, 1, 0),
         (5, 2, 5, 'Otra empresa', 1, 1, 0), (6, 1, 4, 'Inmueble eliminado', 1, 1, 0),
@@ -104,7 +104,7 @@ foreach ([3, 4, 5, 999] as $alojamiento) {
 
 $pdo = baseEliminaciones();
 $confirmados = gestaloPrepararEliminacionInmueble($pdo, 1, 1, 'todos');
-$pdo->exec("INSERT INTO alojamientos VALUES (8, 1, 1, 'Nuevo desde confirmacion', 1, 1, 0)");
+$pdo->exec("INSERT INTO alojamientos (idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado, eliminado) VALUES (8, 1, 1, 'Nuevo desde confirmacion', 1, 1, 0)");
 rechazarEliminacion($pdo, fn() => gestaloEliminarInmueble($pdo, 1, 1, 'todos', null, $confirmados), DomainException::class);
 $confirmados = gestaloPrepararEliminacionAlojamiento($pdo, 1, 1, 2);
 $pdo->exec('UPDATE alojamientos SET idInmueble = 2 WHERE idAlojamiento = 2');
@@ -155,4 +155,14 @@ foreach ([
             'La nueva accion de eliminacion altera el inmueble u otros registros.');
     }
 }
+$pdo = baseEliminaciones();
+$pdo->exec('UPDATE inmuebles SET esAlojamiento = 1 WHERE idInmueble = 2');
+rechazarEliminacion($pdo, fn() => gestaloEliminarAlojamiento($pdo, 1, 2, 4), DomainException::class);
+rechazarEliminacion($pdo, fn() => gestaloEliminarInmueble($pdo, 1, 2, 'trasladar', 3), DomainException::class);
+rechazarEliminacion($pdo, fn() => gestaloEliminarInmueble($pdo, 1, 1, 'trasladar', 2), DomainException::class);
+gestaloEliminarInmueble($pdo, 1, 2, 'todos');
+verificarEliminacion((int) $pdo->query('SELECT eliminado FROM inmuebles WHERE idInmueble = 2')->fetchColumn() === 1
+    && (int) $pdo->query('SELECT eliminado FROM alojamientos WHERE idAlojamiento = 4')->fetchColumn() === 1
+    && (int) $pdo->query('SELECT eliminado FROM alojamientos WHERE idAlojamiento = 1')->fetchColumn() === 0,
+    'Eliminar la unidad no elimina ambos registros o afecta otra unidad.');
 echo "Pruebas de eliminacion logica, confirmacion, aislamiento y rollback: correctas.\n";

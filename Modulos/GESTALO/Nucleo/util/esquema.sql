@@ -26,6 +26,7 @@ CREATE TABLE inmuebles (
     direccionInmueble VARCHAR(255) NOT NULL,
     zonaHoraria VARCHAR(64) NOT NULL DEFAULT 'America/Lima',
     habilitado BOOLEAN NOT NULL DEFAULT 1,
+    esAlojamiento BOOLEAN NOT NULL DEFAULT 0,
     eliminado BOOLEAN NOT NULL DEFAULT 0,
     PRIMARY KEY (idInmueble),
     UNIQUE KEY uq_inmuebles_empresa_id (idEmpresa, idInmueble),
@@ -38,10 +39,15 @@ CREATE TABLE alojamientos (
     idEmpresa INT NOT NULL,
     idInmueble INT NOT NULL,
     nombreAlojamiento VARCHAR(100) NOT NULL,
+    tipoMoneda CHAR(3) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    precio DECIMAL(13,2) NOT NULL,
     disponible BOOLEAN NOT NULL DEFAULT 1,
     habilitado BOOLEAN NOT NULL DEFAULT 1,
+    descripcion VARCHAR(2500) NOT NULL DEFAULT '',
     eliminado BOOLEAN NOT NULL DEFAULT 0,
     PRIMARY KEY (idAlojamiento),
+    CONSTRAINT chk_alojamientos_moneda CHECK (CHAR_LENGTH(tipoMoneda) = 3),
+    CONSTRAINT chk_alojamientos_precio CHECK (precio >= 0),
     UNIQUE KEY uq_alojamientos_empresa_inmueble_id (idEmpresa, idInmueble, idAlojamiento),
     UNIQUE KEY uq_alojamientos_empresa_id (idEmpresa, idAlojamiento),
     CONSTRAINT fk_alojamientos_inmuebles FOREIGN KEY (idEmpresa, idInmueble)
@@ -267,32 +273,32 @@ VALUES (OLD.idEmpresa, 'empresas', 'DELETE', JSON_OBJECT('idEmpresa', OLD.idEmpr
 CREATE TRIGGER trg_inmuebles_insert
 AFTER INSERT ON inmuebles FOR EACH ROW
 INSERT INTO logs_gestalo (idEmpresa, entidad, operacion, datosAnteriores, datosNuevos)
-VALUES (NEW.idEmpresa, 'inmuebles', 'INSERT', NULL, JSON_OBJECT('idInmueble', NEW.idInmueble, 'idEmpresa', NEW.idEmpresa, 'nombreInmueble', NEW.nombreInmueble, 'direccionInmueble', NEW.direccionInmueble, 'zonaHoraria', NEW.zonaHoraria, 'habilitado', NEW.habilitado, 'eliminado', NEW.eliminado));
+VALUES (NEW.idEmpresa, 'inmuebles', 'INSERT', NULL, JSON_OBJECT('idInmueble', NEW.idInmueble, 'idEmpresa', NEW.idEmpresa, 'nombreInmueble', NEW.nombreInmueble, 'direccionInmueble', NEW.direccionInmueble, 'zonaHoraria', NEW.zonaHoraria, 'habilitado', NEW.habilitado, 'esAlojamiento', NEW.esAlojamiento, 'eliminado', NEW.eliminado));
 
 CREATE TRIGGER trg_inmuebles_update
 AFTER UPDATE ON inmuebles FOR EACH ROW
 INSERT INTO logs_gestalo (idEmpresa, entidad, operacion, datosAnteriores, datosNuevos)
-VALUES (NEW.idEmpresa, 'inmuebles', 'UPDATE', JSON_OBJECT('idInmueble', OLD.idInmueble, 'idEmpresa', OLD.idEmpresa, 'nombreInmueble', OLD.nombreInmueble, 'direccionInmueble', OLD.direccionInmueble, 'zonaHoraria', OLD.zonaHoraria, 'habilitado', OLD.habilitado, 'eliminado', OLD.eliminado), JSON_OBJECT('idInmueble', NEW.idInmueble, 'idEmpresa', NEW.idEmpresa, 'nombreInmueble', NEW.nombreInmueble, 'direccionInmueble', NEW.direccionInmueble, 'zonaHoraria', NEW.zonaHoraria, 'habilitado', NEW.habilitado, 'eliminado', NEW.eliminado));
+VALUES (NEW.idEmpresa, 'inmuebles', 'UPDATE', JSON_OBJECT('idInmueble', OLD.idInmueble, 'idEmpresa', OLD.idEmpresa, 'nombreInmueble', OLD.nombreInmueble, 'direccionInmueble', OLD.direccionInmueble, 'zonaHoraria', OLD.zonaHoraria, 'habilitado', OLD.habilitado, 'esAlojamiento', OLD.esAlojamiento, 'eliminado', OLD.eliminado), JSON_OBJECT('idInmueble', NEW.idInmueble, 'idEmpresa', NEW.idEmpresa, 'nombreInmueble', NEW.nombreInmueble, 'direccionInmueble', NEW.direccionInmueble, 'zonaHoraria', NEW.zonaHoraria, 'habilitado', NEW.habilitado, 'esAlojamiento', NEW.esAlojamiento, 'eliminado', NEW.eliminado));
 
 CREATE TRIGGER trg_inmuebles_delete
 AFTER DELETE ON inmuebles FOR EACH ROW
 INSERT INTO logs_gestalo (idEmpresa, entidad, operacion, datosAnteriores, datosNuevos)
-VALUES (OLD.idEmpresa, 'inmuebles', 'DELETE', JSON_OBJECT('idInmueble', OLD.idInmueble, 'idEmpresa', OLD.idEmpresa, 'nombreInmueble', OLD.nombreInmueble, 'direccionInmueble', OLD.direccionInmueble, 'zonaHoraria', OLD.zonaHoraria, 'habilitado', OLD.habilitado, 'eliminado', OLD.eliminado), NULL);
+VALUES (OLD.idEmpresa, 'inmuebles', 'DELETE', JSON_OBJECT('idInmueble', OLD.idInmueble, 'idEmpresa', OLD.idEmpresa, 'nombreInmueble', OLD.nombreInmueble, 'direccionInmueble', OLD.direccionInmueble, 'zonaHoraria', OLD.zonaHoraria, 'habilitado', OLD.habilitado, 'esAlojamiento', OLD.esAlojamiento, 'eliminado', OLD.eliminado), NULL);
 
 CREATE TRIGGER trg_alojamientos_insert
 AFTER INSERT ON alojamientos FOR EACH ROW
 INSERT INTO logs_gestalo (idEmpresa, entidad, operacion, datosAnteriores, datosNuevos)
-VALUES (NEW.idEmpresa, 'alojamientos', 'INSERT', NULL, JSON_OBJECT('idAlojamiento', NEW.idAlojamiento, 'idEmpresa', NEW.idEmpresa, 'idInmueble', NEW.idInmueble, 'nombreAlojamiento', NEW.nombreAlojamiento, 'disponible', NEW.disponible, 'habilitado', NEW.habilitado, 'eliminado', NEW.eliminado));
+VALUES (NEW.idEmpresa, 'alojamientos', 'INSERT', NULL, JSON_OBJECT('idAlojamiento', NEW.idAlojamiento, 'idEmpresa', NEW.idEmpresa, 'idInmueble', NEW.idInmueble, 'nombreAlojamiento', NEW.nombreAlojamiento, 'disponible', NEW.disponible, 'habilitado', NEW.habilitado, 'descripcion', NEW.descripcion, 'tipoMoneda', NEW.tipoMoneda, 'precio', NEW.precio, 'eliminado', NEW.eliminado));
 
 CREATE TRIGGER trg_alojamientos_update
 AFTER UPDATE ON alojamientos FOR EACH ROW
 INSERT INTO logs_gestalo (idEmpresa, entidad, operacion, datosAnteriores, datosNuevos)
-VALUES (NEW.idEmpresa, 'alojamientos', 'UPDATE', JSON_OBJECT('idAlojamiento', OLD.idAlojamiento, 'idEmpresa', OLD.idEmpresa, 'idInmueble', OLD.idInmueble, 'nombreAlojamiento', OLD.nombreAlojamiento, 'disponible', OLD.disponible, 'habilitado', OLD.habilitado, 'eliminado', OLD.eliminado), JSON_OBJECT('idAlojamiento', NEW.idAlojamiento, 'idEmpresa', NEW.idEmpresa, 'idInmueble', NEW.idInmueble, 'nombreAlojamiento', NEW.nombreAlojamiento, 'disponible', NEW.disponible, 'habilitado', NEW.habilitado, 'eliminado', NEW.eliminado));
+VALUES (NEW.idEmpresa, 'alojamientos', 'UPDATE', JSON_OBJECT('idAlojamiento', OLD.idAlojamiento, 'idEmpresa', OLD.idEmpresa, 'idInmueble', OLD.idInmueble, 'nombreAlojamiento', OLD.nombreAlojamiento, 'disponible', OLD.disponible, 'habilitado', OLD.habilitado, 'descripcion', OLD.descripcion, 'tipoMoneda', OLD.tipoMoneda, 'precio', OLD.precio, 'eliminado', OLD.eliminado), JSON_OBJECT('idAlojamiento', NEW.idAlojamiento, 'idEmpresa', NEW.idEmpresa, 'idInmueble', NEW.idInmueble, 'nombreAlojamiento', NEW.nombreAlojamiento, 'disponible', NEW.disponible, 'habilitado', NEW.habilitado, 'descripcion', NEW.descripcion, 'tipoMoneda', NEW.tipoMoneda, 'precio', NEW.precio, 'eliminado', NEW.eliminado));
 
 CREATE TRIGGER trg_alojamientos_delete
 AFTER DELETE ON alojamientos FOR EACH ROW
 INSERT INTO logs_gestalo (idEmpresa, entidad, operacion, datosAnteriores, datosNuevos)
-VALUES (OLD.idEmpresa, 'alojamientos', 'DELETE', JSON_OBJECT('idAlojamiento', OLD.idAlojamiento, 'idEmpresa', OLD.idEmpresa, 'idInmueble', OLD.idInmueble, 'nombreAlojamiento', OLD.nombreAlojamiento, 'disponible', OLD.disponible, 'habilitado', OLD.habilitado, 'eliminado', OLD.eliminado), NULL);
+VALUES (OLD.idEmpresa, 'alojamientos', 'DELETE', JSON_OBJECT('idAlojamiento', OLD.idAlojamiento, 'idEmpresa', OLD.idEmpresa, 'idInmueble', OLD.idInmueble, 'nombreAlojamiento', OLD.nombreAlojamiento, 'disponible', OLD.disponible, 'habilitado', OLD.habilitado, 'descripcion', OLD.descripcion, 'tipoMoneda', OLD.tipoMoneda, 'precio', OLD.precio, 'eliminado', OLD.eliminado), NULL);
 
 CREATE TRIGGER trg_huespedes_insert
 AFTER INSERT ON huespedes FOR EACH ROW

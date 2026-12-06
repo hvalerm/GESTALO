@@ -56,16 +56,16 @@ return static function (array $modulo, string $nombreWeb): array {
         'configuracion' => [$modulo['nombreModulo'], [
             ['Mis propiedades', [
                 ['Inmuebles', [
-                    ['Crear', null, '../Modulos/GESTALO/Configuracion/inmueble_crear.php', 'crear'],
-                    ['Habilitar/Deshabilitar', null, '../Modulos/GESTALO/Configuracion/inmueble_habilitar.php', 'habilitar'],
-                    ['Actualizar datos', null, '../Modulos/GESTALO/Configuracion/inmueble_actualizar.php', 'actualizar'],
-                    ['Eliminar', null, '../Modulos/GESTALO/Configuracion/inmueble_eliminar.php', 'eliminar'],
+                    ['Crear', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Crear/crear.php', 'crear'],
+                    ['Habilitar/Deshabilitar', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Habilitar/habilitar.php', 'habilitar'],
+                    ['Actualizar datos', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Actualizar/actualizar.php', 'actualizar'],
+                    ['Eliminar', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Inmuebles/Eliminar/eliminar.php', 'eliminar'],
                 ], null, 'inmuebles', $iconoPropiedades],
                 ['Alojamientos', [
-                    ['Crear', null, '../Modulos/GESTALO/Configuracion/alojamiento_crear.php', 'crear'],
-                    ['Habilitar/Deshabilitar', null, '../Modulos/GESTALO/Configuracion/alojamiento_habilitar.php', 'habilitar'],
-                    ['Actualizar datos', null, '../Modulos/GESTALO/Configuracion/alojamiento_actualizar.php', 'actualizar'],
-                    ['Eliminar', null, '../Modulos/GESTALO/Configuracion/alojamiento_eliminar.php', 'eliminar'],
+                    ['Crear', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Crear/crear.php', 'crear'],
+                    ['Habilitar/Deshabilitar', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Habilitar/habilitar.php', 'habilitar'],
+                    ['Actualizar datos', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Actualizar/actualizar.php', 'actualizar'],
+                    ['Eliminar', null, '../Modulos/GESTALO/Configuracion/MisPropiedades/Alojamientos/Eliminar/eliminar.php', 'eliminar'],
                 ], null, 'alojamientos', $icono],
             ], null, 'mis-propiedades', $iconoPropiedades],
             ['Mi Personal', [

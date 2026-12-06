@@ -1,0 +1,54 @@
+Objetivo: migrar el CRUD de GESTALO a vistas o procedimientos almacenados.
+Fecha: 2026-12-05.
+
+Alcance acordado: modulo GESTALO; autenticacion y datos del anfitrion excluidos.
+La vista previa y las pruebas se migraran de SQLite a MySQL, sin CRUD directo.
+La estructura de tablas del SQL de produccion pertenece a otro agente y no
+debe modificarse; solo se pueden agregar o cambiar vistas y procedimientos.
+
+Analisis inicial: el CRUD implementado comprende inmuebles y alojamientos;
+hay lecturas adicionales de empresas y estancias. Se conservaran las
+transacciones, confirmaciones, aislamiento por empresa y reglas de unidades
+completas. La vista previa existente usa SQLite en memoria.
+
+Hallazgos: las consultas directas del modulo estan principalmente en
+Nucleo/util/consultas.php, confirmaciones.php y eliminaciones.php; la pagina
+de creacion de alojamiento contiene otra insercion exclusiva de vista previa.
+El calendario lee estancias. gestaloModuloHabilitado consulta tablas del
+anfitrion, aunque no hay llamadas a esa funcion en el modulo actual.
+La vista previa se recrea en memoria para cada solicitud y las pruebas de
+consultas, confirmaciones y eliminaciones dependen de sintaxis de SQLite.
+No se han modificado el codigo del modulo ni el archivo SQL de produccion.
+
+El usuario eligio Docker para obtener una instancia aislada MySQL 8.4;
+Docker Desktop esta disponible y la imagen mysql:8.4 se descargo.
+XAMPP contiene MariaDB 10.4, no MySQL 8.4. La descarga directa de MySQL
+no se completo y se elimino el parcial.
+La linea base de tests/consultas.php, tests/confirmaciones.php y
+tests/eliminaciones.php paso con SQLite; aun falta migrarla y validarla
+con MySQL. No se han ejecutado migraciones ni consultas en produccion.
+
+2026-12-05: se agregaron al SQL de referencia vistas para empresas,
+inmuebles, alojamientos y estancias, y un procedimiento para bloquear una
+empresa dentro de la transaccion del llamador. No se modificaron tablas.
+Inicialmente la aplicacion no utilizaba estas interfaces. La estructura de
+referencia ya no incluye entradaPrevista ni salidaPrevista en estancias.
+El usuario confirmo que las fechas ahora se manejan con checkIn y checkOut.
+Validacion: el SQL de referencia se instalo en un contenedor MySQL 8.4
+aislado, sin red y con datos ficticios. Una cuenta limitada a las vistas y
+al procedimiento pudo insertar y actualizar mediante vistas y revertir la
+transaccion; no pudo leer directamente la tabla de inmuebles. El contenedor
+se retiro al terminar. Falta integrar el resto de interfaces con la
+aplicacion y migrar la vista previa y sus pruebas a MySQL.
+
+El calendario consulta checkIn y checkOut mediante vw_gestalo_estancias.
+Se actualizaron ambas copias del modulo, los datos de vista previa y la
+prueba existente, manteniendo el rechazo de fechas incompletas. La vista
+previa sigue usando SQLite provisionalmente. El esquema local de referencia
+Nucleo/util/esquema.sql aun contiene las columnas antiguas y no se cambio:
+la estructura de tablas la gestiona otro agente.
+Validacion del calendario: pruebas de consultas, confirmaciones,
+eliminaciones y menu multiempresa correctas; sintaxis PHP correcta y ambas
+copias de consultas identicas. Tambien se ejecuto la funcion PHP contra
+MySQL 8.4 con usuario limitado a la vista y una estancia ficticia en UTC;
+se verificaron las fechas en America/Lima. El contenedor se elimino.

@@ -14,12 +14,18 @@ function gestaloPrepararEliminacionInmueble(
     }
     $destino = null;
     if ($modo === 'trasladar') {
+        if ((int) $inmueble['esAlojamiento'] === 1) {
+            throw new DomainException('Este inmueble se alquila completo: debe eliminarse junto con su alojamiento, sin trasladarlo.');
+        }
         if ($idDestino === null || $idDestino < 1 || $idDestino === $idInmueble) {
             throw new InvalidArgumentException('Selecciona otro inmueble para trasladar los alojamientos.');
         }
         $destino = gestaloBuscarInmueble($pdo, $idEmpresa, $idDestino, $bloquear);
         if ($destino === null || (int) $destino['eliminado'] !== 0) {
             throw new DomainException('El inmueble destino no existe, fue eliminado o no pertenece a esta empresa.');
+        }
+        if ((int) $destino['esAlojamiento'] === 1) {
+            throw new DomainException('El inmueble destino se alquila completo y no admite otros alojamientos.');
         }
     }
     $stmt = $pdo->prepare(
@@ -49,6 +55,9 @@ function gestaloPrepararEliminacionAlojamiento(
     if ($alojamiento === null || (int) $alojamiento['eliminado'] !== 0
         || (int) $alojamiento['idInmueble'] !== $idInmueble) {
         throw new DomainException('El alojamiento no existe, fue eliminado o no está asignado a este inmueble.');
+    }
+    if ((int) $inmueble['esAlojamiento'] === 1) {
+        throw new DomainException('Este alojamiento representa el inmueble completo y no puede eliminarse por separado. Elimina la unidad desde el inmueble.');
     }
     return ['inmueble' => $inmueble, 'alojamiento' => $alojamiento];
 }

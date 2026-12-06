@@ -13,15 +13,30 @@ GESTALO conserva el contrato de modulo integrable:
     menuLateral.php
     Nucleo/
     Configuracion/
+      MisPropiedades/
+        Inmuebles/
+          Crear/ Habilitar/ Actualizar/ Eliminar/
+        Alojamientos/
+          Crear/ Habilitar/ Actualizar/ Eliminar/
+      util/interacciones.php
+      util/tarifa.php
     img/SIM.png
 
 Nucleo contiene la logica y las utilidades propias. Configuracion contiene
-las paginas y recursos propios de ajustes; los elementos aun sin pagina deben
+las paginas y recursos propios de ajustes, organizados por los submenus
+MisPropiedades/Inmuebles y MisPropiedades/Alojamientos. Cada acceso del menu
+es una carpeta (Crear, Habilitar, Actualizar, Eliminar) con su pagina
+principal del mismo nombre en minusculas y los archivos que solo usa ese
+acceso, como las fichas detalle.php. Configuracion/util contiene
+los recursos compartidos internos; los elementos aun sin pagina deben
 seguir declarados en menuLateral.php como secciones en construccion.
 El submenu Configuracion de GESTALO no debe convertirse en un menu general
 compartido por todos los modulos. El anfitrion conserva la jerarquia
 Empresa > GESTALO > Configuracion > opcion y agrega el parametro empresa
 a las rutas embebidas de las asignaciones multiempresa.
+Solo se mantienen las nuevas rutas de Configuracion. Al actualizar una copia
+existente, retirar las paginas antiguas de su raiz y recargar el menu; no se
+incluyen accesos de compatibilidad para enlaces antiguos.
 
 Todas las paginas del modulo usan img/SIM.png como favicon. La imagen viaja
 con el modulo al copiarlo al anfitrion, sin depender de rutas de la vista
@@ -38,13 +53,44 @@ se muestra el listado de inmuebles de esa empresa; se puede filtrar por
 nombre, direccion y zona horaria y recargarlo con Actualizar inmuebles.
 La casilla Habilitado controla el estado guardado. Tras crear el inmueble se
 abre su ficha con los datos y el acceso Crear alojamiento para este inmueble.
+El check Es tambien un alojamiento empieza desmarcado. Al marcarlo aparecen
+nombre del alojamiento, descripcion (hasta 2500 caracteres), Disponible y
+Habilitado del alojamiento. Se guarda esAlojamiento=1 y ambos registros
+en una sola transaccion, previa confirmacion de todos los datos. Un fallo
+revierte ambos. La ficha muestra el alojamiento unico, sin ofrecer crear otro.
+Con el check desmarcado se guarda esAlojamiento=0 y sigue el flujo habitual.
+La base instalada debe incluir inmuebles.esAlojamiento y alojamientos.descripcion
+del esquema actualizado; este modulo no modifica automaticamente la base.
+Tambien necesita alojamientos.tipoMoneda (CHAR(3) ASCII) y precio (DECIMAL(13,2),
+no negativo), obligatorios y sin valores predeterminados en la base real.
+Crear y editar alojamientos, y crear/editar inmuebles completos, permiten asignar
+moneda y precio con confirmacion. El precio admite cero, hasta dos decimales
+y un maximo de 99999999999.99; se valida como texto decimal, sin usar flotantes.
+No se presupone una periodicidad de cobro ni se realizan conversiones de moneda.
+El selector incluye las monedas de curso legal vigentes por pais/territorio,
+con formato CODIGO - SIMBOLO - paises separados por comas y filtro por cualquiera
+de esos datos, sin distinguir acentos ni mayusculas. Usa los simbolos locales
+de CLDR y abreviaturas monetarias convencionales verificadas cuando faltan
+en CLDR; las fuentes complementarias quedan registradas. PEN se muestra con S/.
+Nucleo/util/monedas.json es un catalogo local basado en Unicode CLDR 49,
+vigente al 2026-12-05; incluye fuente exacta y licencia. No requiere internet
+durante el uso. Excluye monedas retiradas, metales, unidades contables y cripto.
+Actualizar ambas copias del catalogo al cambiar las monedas de curso legal.
+Configuracion/util/tarifa.php comparte los controles entre los cuatro formularios.
+Tras crear un alojamiento se conservan moneda y precio visibles y bloqueados.
+Nuevo alojamiento tambien vacia esos campos.
 
 Inmuebles > Actualizar datos permite filtrar los nombres del combo y cargar
 un inmueble de la empresa con sus alojamientos a la derecha. Debajo permite
 editar nombre, direccion y zona horaria. Cada boton SVG de tacho limpia
 su campo. Guardar datos valida los campos y evita nombres duplicados dentro
 de la empresa sin considerar el propio inmueble como duplicado. No modifica
-el estado del inmueble ni sus alojamientos.
+el estado del inmueble ni los alojamientos de inmuebles normales.
+El check Es tambien un alojamiento muestra el tipo original y esta bloqueado.
+En inmuebles completos se editan tambien nombre, descripcion, Disponible y
+Habilitado de su alojamiento unico. El popup compara los valores anteriores
+y nuevos de ambos registros, y el guardado es atomico. Se verifica nuevamente
+el estado confirmado bajo bloqueo; no cambia el tipo ni la asignacion.
 
 Inmuebles > Eliminar lista y filtra los registros de la empresa. El detalle
 permite eliminar logicamente alojamientos individuales, o eliminar el inmueble
@@ -54,14 +100,28 @@ valida permisos, CSRF y los datos confirmados bajo bloqueo, y conserva los
 registros historicos ya eliminados. No realiza borrados fisicos.
 
 Configuracion > Mis propiedades > Alojamientos > Crear y el acceso de la ficha
-usan alojamiento_crear.php. La empresa se valida en servidor; el formulario
+usan Configuracion/MisPropiedades/Alojamientos/Crear/crear.php. La empresa se valida en servidor; el formulario
 permite seleccionar uno de sus inmuebles no eliminados, definir el nombre y
 marcar las casillas Disponible y Habilitado.
+Incluye Descripcion del alojamiento, opcional y de hasta 2500 caracteres.
+Se guarda en alojamientos.descripcion y forma parte de la confirmacion.
+Al llegar desde un inmueble recien creado, se destaca su nombre. Tras guardar
+un alojamiento se conservan el nombre, descripcion, inmueble y casillas visibles; el nombre
+y Crear alojamiento quedan deshabilitados hasta pulsar Nuevo alojamiento.
+La descripcion tambien queda bloqueada hasta pulsar Nuevo alojamiento.
+Este acceso vacia el nombre y la descripcion, conserva el inmueble y las casillas guardadas,
+y permite otra creacion. Crear alojamiento se activa al escribir un nombre
+no vacio; Nuevo alojamiento solo se activa despues de una creacion exitosa.
+Sin JavaScript, el formulario conserva la validacion nativa del nombre
+obligatorio y Nuevo alojamiento funciona mediante una solicitud GET.
 
 Alojamientos > Actualizar datos usa un combo filtrable para seleccionar el
 alojamiento y muestra a la derecha los alojamientos del mismo inmueble.
-Permite modificar nombre, inmueble asignado, Disponible y Habilitado.
-El boton SVG de tacho limpia el nombre. El guardado valida que el inmueble
+Permite modificar nombre, descripcion opcional de hasta 2500 caracteres,
+inmueble asignado, Disponible y Habilitado. La descripcion se carga de la base,
+se compara en la confirmacion y se guarda con el resto de los datos; puede
+vaciarse y se conserva al cancelar. Los tachos SVG limpian nombre y descripcion.
+El guardado valida que el inmueble
 destino sea de la empresa y no este eliminado, sin modificar otras filas.
 
 Alojamientos > Eliminar ofrece un listado sin IDs visibles, con filtros y
@@ -69,6 +129,11 @@ Actualizar alojamientos. Seleccionar abre la ficha y su inmueble.
 Eliminar alojamiento requiere confirmacion y cambia solo eliminado a 1,
 sin borrar fisicamente ni modificar otros alojamientos, inmuebles o registros
 relacionados. El resultado redirige al listado y se notifica una sola vez.
+Excepcion: un inmueble con esAlojamiento=1 y su alojamiento son indivisibles.
+No admite otros alojamientos ni traslados de entrada o salida. No se permite
+eliminar su alojamiento por separado: el acceso dirige a eliminar el inmueble
+completo, con confirmacion y borrado logico conjunto. Estas restricciones se
+revalidan en servidor y dentro de las transacciones, no solo en la pantalla.
 
 Disponibles y Ocupados agrupan los alojamientos habilitados y no eliminados
 por inmueble habilitado y no eliminado. Se usa el campo disponible del
@@ -89,10 +154,12 @@ el check-in de otra estancia. Se usa la zona horaria del inmueble.
 Esta seleccion NO crea ni guarda reservas y no solicita huesped. La gestion
 de huespedes, las reservas persistentes, el alquiler, el desalojo, la
 simulacion de ingresos, el IGV y los demas accesos aun no estan implementados.
-Las fechas visualizadas proceden de entradaPrevista y salidaPrevista de
-estancias activas. Una estancia activa sin fechas previstas validas impide
+Las fechas visualizadas proceden de checkIn y checkOut de
+estancias activas mediante la vista vw_gestalo_estancias. Una estancia activa sin fechas validas impide
 mostrar el calendario y genera un error, para no presentar dias como libres
 cuando no se puede determinar su estado.
+La vista debe estar instalada en la base GESTALO antes de desplegar este
+cambio; no ejecutar el esquema inicial completo sobre una base existente.
 
 El kardex esta pendiente de implementacion. Su esquema preve contar
 productos por ubicacion mediante entradas, salidas y traslados, sin
@@ -103,7 +170,7 @@ Instalacion
 1. Verificar el contrato y las rutas de la version instalada de OpenDoors V2.
    Comparar cualquier carpeta GESTALO existente antes de reemplazar archivos.
 2. Copiar esta carpeta completa a Modulos/GESTALO del anfitrion. Mantener
-   Nucleo/util protegido contra acceso HTTP directo y comprobar que la regla
+   Nucleo/util y Configuracion/util protegidos contra acceso HTTP directo y comprobar que la regla
    correspondiente de Apache este activa. El modulo necesita las utilidades
    verificadas util/Seguridad/verificar.php, util/Seguridad/modulos.php,
    util/BaseDatos/db.php y util/BaseDatos/conexion_mysql.php. El anfitrion
@@ -155,6 +222,11 @@ aislamiento por empresa, preservacion de datos, cambios concurrentes y rollback
 con SQLite en memoria, sin conectarse a la base de produccion.
 
 Ejecutar php tests\consultas.php con PDO SQLite disponible.
+Para probar el formulario con datos ficticios, iniciar desde la raiz:
+php -S 127.0.0.1:8141 Complementos\ElementosVistaBasica\router.php
+En otra terminal ejecutar php tests\creacion_alojamientos.php http://127.0.0.1:8141
+Comprueba cancelacion, datos conservados, Nuevo alojamiento y el inmueble
+recien creado. Detener el servidor de prueba al terminar.
 En el proyecto independiente, php Complementos\tests\menu_multiempresa.php
 verifica el menu con la vista previa y datos ficticios. Tambien se probaron
 copias aisladas del panel y la autorizacion del anfitrion con SQLite.

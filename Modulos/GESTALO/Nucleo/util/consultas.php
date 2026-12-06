@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/monedas.php';
 
 const GESTALO_ICONO_INMUEBLE = 'M2 11 12 3l10 8-1.3 1.6L20 12v9h-6v-6h-4v6H4v-9l-.7.6z';
 
@@ -54,10 +55,14 @@ function gestaloCrearInmueble(
     string $nombre,
     string $direccion,
     string $zonaHoraria,
-    bool $habilitado = true
+    bool $habilitado = true,
+    ?array $alojamiento = null
 ): int
 {
     [$nombre, $direccion, $zonaHoraria] = gestaloValidarDatosInmueble($idEmpresa, $nombre, $direccion, $zonaHoraria);
+    if ($alojamiento !== null) {
+        $alojamiento = gestaloValidarDatosAlojamientoUnico($alojamiento);
+    }
     $pdo->beginTransaction();
     try {
         $bloqueoEmpresa = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
@@ -70,11 +75,16 @@ function gestaloCrearInmueble(
         gestaloComprobarNombreInmueble($pdo, $idEmpresa, $nombre);
 
         $stmt = $pdo->prepare(
-            'INSERT INTO inmuebles (idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado)
-             VALUES (?, ?, ?, ?, ?)'
+            'INSERT INTO inmuebles (idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, esAlojamiento)
+             VALUES (?, ?, ?, ?, ?, ?)'
         );
-        $stmt->execute([$idEmpresa, $nombre, $direccion, $zonaHoraria, $habilitado ? 1 : 0]);
+        $stmt->execute([$idEmpresa, $nombre, $direccion, $zonaHoraria, $habilitado ? 1 : 0, $alojamiento !== null ? 1 : 0]);
         $idInmueble = (int) $pdo->lastInsertId();
+        if ($alojamiento !== null) {
+            gestaloInsertarAlojamiento($pdo, $idEmpresa, $idInmueble, $alojamiento['nombre'],
+                $alojamiento['disponible'], $alojamiento['habilitado'], $alojamiento['descripcion'],
+                $alojamiento['tipoMoneda'], $alojamiento['precio']);
+        }
         $pdo->commit();
         return $idInmueble;
     } catch (Throwable $e) {
@@ -85,12 +95,40 @@ function gestaloCrearInmueble(
     }
 }
 
+function gestaloDatosEdicionInmueble(PDO $pdo, int $idEmpresa, int $idInmueble, bool $bloquear = false): array
+{
+    $inmueble = gestaloBuscarInmueble($pdo, $idEmpresa, $idInmueble, $bloquear);
+    if ($inmueble === null) {
+        throw new DomainException('El inmueble no existe, fue eliminado o no pertenece a esta empresa.');
+    }
+    $alojamiento = null;
+    if ((int) $inmueble['esAlojamiento'] === 1) {
+        $stmt = $pdo->prepare('SELECT idAlojamiento FROM alojamientos
+            WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0 ORDER BY idAlojamiento'
+            . ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : ''));
+        $stmt->execute([$idEmpresa, $idInmueble]);
+        $ids = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        if (count($ids) !== 1) {
+            throw new DomainException('El inmueble completo debe tener un único alojamiento. Revisa sus datos con el administrador.');
+        }
+        $alojamiento = gestaloBuscarDatosAlojamiento($pdo, $idEmpresa, (int) $ids[0], $bloquear);
+        if ($alojamiento === null || (int) $alojamiento['idInmueble'] !== $idInmueble) {
+            throw new DomainException('El alojamiento único del inmueble ya no está disponible.');
+        }
+    }
+    return ['inmueble' => $inmueble, 'alojamiento' => $alojamiento];
+}
+
 function gestaloActualizarInmueble(
-    PDO $pdo, int $idEmpresa, int $idInmueble, string $nombre, string $direccion, string $zonaHoraria
+    PDO $pdo, int $idEmpresa, int $idInmueble, string $nombre, string $direccion, string $zonaHoraria,
+    ?array $alojamiento = null, ?array $confirmados = null
 ): void {
     [$nombre, $direccion, $zonaHoraria] = gestaloValidarDatosInmueble($idEmpresa, $nombre, $direccion, $zonaHoraria);
     if ($idInmueble < 1) {
         throw new InvalidArgumentException('El inmueble indicado no es válido.');
+    }
+    if ($alojamiento !== null) {
+        $alojamiento = gestaloValidarDatosAlojamientoUnico($alojamiento);
     }
     $pdo->beginTransaction();
     try {
@@ -100,12 +138,12 @@ function gestaloActualizarInmueble(
         if ($stmt->fetchColumn() === false) {
             throw new DomainException('La empresa no está inicializada en GESTALO. Contacta al administrador.');
         }
-        $stmt = $pdo->prepare(
-            'SELECT idInmueble FROM inmuebles WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0' . $bloqueo
-        );
-        $stmt->execute([$idEmpresa, $idInmueble]);
-        if ($stmt->fetchColumn() === false) {
-            throw new DomainException('El inmueble no existe, fue eliminado o no pertenece a esta empresa.');
+        $actuales = gestaloDatosEdicionInmueble($pdo, $idEmpresa, $idInmueble, true);
+        if ($confirmados !== null && $actuales !== $confirmados) {
+            throw new DomainException('Los datos cambiaron desde la confirmación. Revisa y solicita nuevamente el guardado.');
+        }
+        if (($actuales['alojamiento'] !== null) !== ($alojamiento !== null)) {
+            throw new DomainException('El tipo del inmueble es fijo: solo un inmueble completo permite editar conjuntamente su alojamiento único.');
         }
         gestaloComprobarNombreInmueble($pdo, $idEmpresa, $nombre, $idInmueble);
         $stmt = $pdo->prepare(
@@ -113,6 +151,14 @@ function gestaloActualizarInmueble(
              WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0'
         );
         $stmt->execute([$nombre, $direccion, $zonaHoraria, $idEmpresa, $idInmueble]);
+        if ($alojamiento !== null) {
+            $stmt = $pdo->prepare('UPDATE alojamientos
+                SET nombreAlojamiento = ?, descripcion = ?, disponible = ?, habilitado = ?, tipoMoneda = ?, precio = ?
+                WHERE idEmpresa = ? AND idInmueble = ? AND idAlojamiento = ? AND eliminado = 0');
+            $stmt->execute([$alojamiento['nombre'], $alojamiento['descripcion'], $alojamiento['disponible'] ? 1 : 0,
+                $alojamiento['habilitado'] ? 1 : 0, $alojamiento['tipoMoneda'], $alojamiento['precio'],
+                $idEmpresa, $idInmueble, $actuales['alojamiento']['idAlojamiento']]);
+        }
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
@@ -155,7 +201,7 @@ function gestaloListarInmuebles(PDO $pdo, int $idEmpresa, string $nombre = '', s
 function gestaloBuscarInmueble(PDO $pdo, int $idEmpresa, int $idInmueble, bool $bloquear = false): ?array
 {
     $stmt = $pdo->prepare(
-        'SELECT idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado
+        'SELECT idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, esAlojamiento, eliminado
          FROM inmuebles WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0'
         . ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '')
     );
@@ -191,7 +237,7 @@ function gestaloListarInmueblesNoEliminados(PDO $pdo, int $idEmpresa): array
     }
 
     $stmt = $pdo->prepare(
-        'SELECT idInmueble, nombreInmueble, habilitado
+        'SELECT idInmueble, nombreInmueble, habilitado, esAlojamiento
          FROM inmuebles
          WHERE idEmpresa = ? AND eliminado = 0
          ORDER BY nombreInmueble, idInmueble'
@@ -200,13 +246,83 @@ function gestaloListarInmueblesNoEliminados(PDO $pdo, int $idEmpresa): array
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-function gestaloValidarDatosAlojamiento(int $idEmpresa, int $idInmueble, string $nombre): string
+function gestaloValidarDatosAlojamientoUnico(array $datos): array
+{
+    if (!is_string($datos['nombre'] ?? null) || !is_string($datos['descripcion'] ?? null)
+        || !is_string($datos['tipoMoneda'] ?? null) || !is_string($datos['precio'] ?? null)
+        || !is_bool($datos['disponible'] ?? null) || !is_bool($datos['habilitado'] ?? null)) {
+        throw new InvalidArgumentException('Los datos del alojamiento único no son válidos.');
+    }
+    return [
+        'nombre' => gestaloValidarNombreAlojamiento($datos['nombre']),
+        'descripcion' => gestaloValidarDescripcionAlojamiento($datos['descripcion']),
+        'tipoMoneda' => gestaloValidarTipoMoneda($datos['tipoMoneda']),
+        'precio' => gestaloValidarPrecio($datos['precio']),
+        'disponible' => $datos['disponible'], 'habilitado' => $datos['habilitado'],
+    ];
+}
+
+function gestaloValidarNombreAlojamiento(string $nombre): string
 {
     $nombre = trim($nombre);
-    if ($idEmpresa < 1 || $idInmueble < 1 || $nombre === '' || mb_strlen($nombre, 'UTF-8') > 100) {
-        throw new InvalidArgumentException('Completa un nombre y un inmueble válidos.');
+    if ($nombre === '' || mb_strlen($nombre, 'UTF-8') > 100) {
+        throw new InvalidArgumentException('Completa un nombre de alojamiento válido.');
     }
     return $nombre;
+}
+
+function gestaloValidarDescripcionAlojamiento(string $descripcion): string
+{
+    $descripcion = trim($descripcion);
+    if (mb_strlen($descripcion, 'UTF-8') > 2500) {
+        throw new InvalidArgumentException('La descripción del alojamiento no puede superar los 2500 caracteres.');
+    }
+    return $descripcion;
+}
+
+function gestaloValidarDatosAlojamiento(int $idEmpresa, int $idInmueble, string $nombre): string
+{
+    if ($idEmpresa < 1 || $idInmueble < 1) {
+        throw new InvalidArgumentException('Completa un nombre y un inmueble válidos.');
+    }
+    return gestaloValidarNombreAlojamiento($nombre);
+}
+
+function gestaloComprobarAsignacionAlojamiento(PDO $pdo, int $idEmpresa, int $idInmueble, ?int $idAlojamiento = null): void
+{
+    $inmueble = gestaloBuscarInmueble($pdo, $idEmpresa, $idInmueble, $pdo->inTransaction());
+    if ($inmueble === null) {
+        throw new DomainException('El inmueble no existe o no pertenece a esta empresa.');
+    }
+    if ($idAlojamiento === null) {
+        if ((int) $inmueble['esAlojamiento'] === 1) {
+            throw new DomainException('Este inmueble se alquila completo: su único alojamiento se crea junto con él.');
+        }
+        return;
+    }
+    $actual = gestaloBuscarDatosAlojamiento($pdo, $idEmpresa, $idAlojamiento, $pdo->inTransaction());
+    if ($actual === null) {
+        throw new DomainException('El alojamiento no existe, fue eliminado o no pertenece a esta empresa.');
+    }
+    if ((int) $actual['idInmueble'] !== $idInmueble
+        && ((int) $actual['inmuebleEsAlojamiento'] === 1 || (int) $inmueble['esAlojamiento'] === 1)) {
+        throw new DomainException('Un inmueble alquilado completo y su alojamiento son una unidad: no se pueden trasladar ni añadir alojamientos por separado.');
+    }
+}
+
+function gestaloInsertarAlojamiento(
+    PDO $pdo, int $idEmpresa, int $idInmueble, string $nombre, bool $disponible, bool $habilitado,
+    string $descripcion, string $tipoMoneda, string $precio
+): int {
+    if (!$pdo->inTransaction()) {
+        throw new LogicException('La inserción de un alojamiento requiere una transacción.');
+    }
+    $stmt = $pdo->prepare(
+        'INSERT INTO alojamientos (idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado, descripcion, tipoMoneda, precio)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    $stmt->execute([$idEmpresa, $idInmueble, $nombre, $disponible ? 1 : 0, $habilitado ? 1 : 0, $descripcion, $tipoMoneda, $precio]);
+    return (int) $pdo->lastInsertId();
 }
 
 function gestaloCrearAlojamiento(
@@ -215,9 +331,15 @@ function gestaloCrearAlojamiento(
     int $idInmueble,
     string $nombre,
     bool $disponible,
-    bool $habilitado
+    bool $habilitado,
+    string $descripcion,
+    string $tipoMoneda,
+    string $precio
 ): int {
     $nombre = gestaloValidarDatosAlojamiento($idEmpresa, $idInmueble, $nombre);
+    $descripcion = gestaloValidarDescripcionAlojamiento($descripcion);
+    $tipoMoneda = gestaloValidarTipoMoneda($tipoMoneda);
+    $precio = gestaloValidarPrecio($precio);
     $pdo->beginTransaction();
     try {
         $bloqueo = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
@@ -227,27 +349,8 @@ function gestaloCrearAlojamiento(
             throw new DomainException('La empresa no está inicializada en GESTALO. Contacta al administrador.');
         }
 
-        $stmt = $pdo->prepare(
-            'SELECT idInmueble FROM inmuebles
-             WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0' . $bloqueo
-        );
-        $stmt->execute([$idEmpresa, $idInmueble]);
-        if ($stmt->fetchColumn() === false) {
-            throw new DomainException('El inmueble no existe o no pertenece a esta empresa.');
-        }
-
-        $stmt = $pdo->prepare(
-            'INSERT INTO alojamientos (idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado)
-             VALUES (?, ?, ?, ?, ?)'
-        );
-        $stmt->execute([
-            $idEmpresa,
-            $idInmueble,
-            $nombre,
-            $disponible ? 1 : 0,
-            $habilitado ? 1 : 0,
-        ]);
-        $idAlojamiento = (int) $pdo->lastInsertId();
+        gestaloComprobarAsignacionAlojamiento($pdo, $idEmpresa, $idInmueble);
+        $idAlojamiento = gestaloInsertarAlojamiento($pdo, $idEmpresa, $idInmueble, $nombre, $disponible, $habilitado, $descripcion, $tipoMoneda, $precio);
         $pdo->commit();
         return $idAlojamiento;
     } catch (Throwable $e) {
@@ -262,7 +365,8 @@ function gestaloBuscarDatosAlojamiento(PDO $pdo, int $idEmpresa, int $idAlojamie
 {
     $stmt = $pdo->prepare(
         'SELECT a.idAlojamiento, a.idEmpresa, a.idInmueble, a.nombreAlojamiento,
-                a.disponible, a.habilitado, a.eliminado, i.nombreInmueble
+                a.disponible, a.habilitado, a.descripcion, a.tipoMoneda, a.precio, a.eliminado, i.nombreInmueble,
+                i.esAlojamiento AS inmuebleEsAlojamiento
          FROM alojamientos a
          INNER JOIN inmuebles i ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
          WHERE a.idEmpresa = ? AND a.idAlojamiento = ? AND a.eliminado = 0 AND i.eliminado = 0'
@@ -274,9 +378,20 @@ function gestaloBuscarDatosAlojamiento(PDO $pdo, int $idEmpresa, int $idAlojamie
 }
 
 function gestaloActualizarAlojamiento(
-    PDO $pdo, int $idEmpresa, int $idAlojamiento, int $idInmueble, string $nombre, bool $disponible, bool $habilitado
+    PDO $pdo, int $idEmpresa, int $idAlojamiento, int $idInmueble, string $nombre, bool $disponible, bool $habilitado,
+    ?string $descripcion = null, ?string $tipoMoneda = null, ?string $precio = null
 ): void {
     $nombre = gestaloValidarDatosAlojamiento($idEmpresa, $idInmueble, $nombre);
+    if ($descripcion !== null) {
+        $descripcion = gestaloValidarDescripcionAlojamiento($descripcion);
+    }
+    if (($tipoMoneda === null) !== ($precio === null)) {
+        throw new InvalidArgumentException('La moneda y el precio deben indicarse juntos.');
+    }
+    if ($tipoMoneda !== null) {
+        $tipoMoneda = gestaloValidarTipoMoneda($tipoMoneda);
+        $precio = gestaloValidarPrecio($precio);
+    }
     if ($idAlojamiento < 1) {
         throw new InvalidArgumentException('El alojamiento indicado no es válido.');
     }
@@ -288,25 +403,13 @@ function gestaloActualizarAlojamiento(
         if ($stmt->fetchColumn() === false) {
             throw new DomainException('La empresa no está inicializada en GESTALO. Contacta al administrador.');
         }
+        gestaloComprobarAsignacionAlojamiento($pdo, $idEmpresa, $idInmueble, $idAlojamiento);
         $stmt = $pdo->prepare(
-            'SELECT idInmueble FROM inmuebles WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0' . $bloqueo
-        );
-        $stmt->execute([$idEmpresa, $idInmueble]);
-        if ($stmt->fetchColumn() === false) {
-            throw new DomainException('El inmueble no existe, fue eliminado o no pertenece a esta empresa.');
-        }
-        $stmt = $pdo->prepare(
-            'SELECT idAlojamiento FROM alojamientos WHERE idEmpresa = ? AND idAlojamiento = ? AND eliminado = 0' . $bloqueo
-        );
-        $stmt->execute([$idEmpresa, $idAlojamiento]);
-        if ($stmt->fetchColumn() === false) {
-            throw new DomainException('El alojamiento no existe, fue eliminado o no pertenece a esta empresa.');
-        }
-        $stmt = $pdo->prepare(
-            'UPDATE alojamientos SET idInmueble = ?, nombreAlojamiento = ?, disponible = ?, habilitado = ?
+            'UPDATE alojamientos SET idInmueble = ?, nombreAlojamiento = ?, disponible = ?, habilitado = ?,
+                descripcion = COALESCE(?, descripcion), tipoMoneda = COALESCE(?, tipoMoneda), precio = COALESCE(?, precio)
              WHERE idEmpresa = ? AND idAlojamiento = ? AND eliminado = 0'
         );
-        $stmt->execute([$idInmueble, $nombre, $disponible ? 1 : 0, $habilitado ? 1 : 0, $idEmpresa, $idAlojamiento]);
+        $stmt->execute([$idInmueble, $nombre, $disponible ? 1 : 0, $habilitado ? 1 : 0, $descripcion, $tipoMoneda, $precio, $idEmpresa, $idAlojamiento]);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
@@ -325,7 +428,7 @@ function gestaloListarEstadosAlojamientos(
         throw new InvalidArgumentException('Los filtros de alojamientos no son válidos.');
     }
 
-    $sql = 'SELECT a.idAlojamiento, a.idInmueble, a.nombreAlojamiento, a.disponible, a.habilitado, a.eliminado,
+    $sql = 'SELECT a.idAlojamiento, a.idInmueble, a.nombreAlojamiento, a.disponible, a.habilitado, a.descripcion, a.tipoMoneda, a.precio, a.eliminado,
                    i.nombreInmueble
             FROM alojamientos a
             INNER JOIN inmuebles i ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
@@ -433,19 +536,19 @@ function gestaloBuscarAlojamiento(PDO $pdo, int $idEmpresa, int $idAlojamiento):
 function gestaloReservasCalendario(PDO $pdo, int $idEmpresa, int $idAlojamiento, DateTimeZone $zona): array
 {
     $stmt = $pdo->prepare(
-        "SELECT entradaPrevista, salidaPrevista
-         FROM estancias
+        "SELECT checkIn, checkOut
+         FROM vw_gestalo_estancias
          WHERE idEmpresa = ? AND idAlojamiento = ? AND estado IN ('reservada', 'en curso')
-         ORDER BY entradaPrevista, idEstancia"
+         ORDER BY checkIn, idEstancia"
     );
     $stmt->execute([$idEmpresa, $idAlojamiento]);
     $utc = new DateTimeZone('UTC');
     $reservas = [];
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $estancia) {
-        $entrada = $estancia['entradaPrevista'];
-        $salida = $estancia['salidaPrevista'];
+        $entrada = $estancia['checkIn'];
+        $salida = $estancia['checkOut'];
         if (!is_string($entrada) || !is_string($salida)) {
-            throw new UnexpectedValueException('Una estancia activa no tiene fechas previstas.');
+            throw new UnexpectedValueException('Una estancia activa no tiene fechas completas.');
         }
         $inicio = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $entrada, $utc);
         $fin = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $salida, $utc);

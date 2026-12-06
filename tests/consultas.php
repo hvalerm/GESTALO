@@ -11,15 +11,16 @@ function comprobar(bool $condicion, string $mensaje): void
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $pdo->exec('CREATE TABLE empresas (idEmpresa INTEGER PRIMARY KEY)');
 $pdo->exec('INSERT INTO empresas VALUES (1), (2)');
-$pdo->exec('CREATE TABLE inmuebles (idInmueble INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, nombreInmueble TEXT COLLATE NOCASE, direccionInmueble TEXT, zonaHoraria TEXT, habilitado INTEGER DEFAULT 1, eliminado INTEGER DEFAULT 0)');
-$pdo->exec('CREATE TABLE alojamientos (idAlojamiento INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT, disponible INTEGER, habilitado INTEGER, eliminado INTEGER DEFAULT 0)');
-$pdo->exec('CREATE TABLE estancias (idEstancia INTEGER, idEmpresa INTEGER, idAlojamiento INTEGER, estado TEXT, entradaPrevista TEXT, salidaPrevista TEXT)');
+$pdo->exec('CREATE TABLE inmuebles (idInmueble INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, nombreInmueble TEXT COLLATE NOCASE, direccionInmueble TEXT, zonaHoraria TEXT, habilitado INTEGER DEFAULT 1, eliminado INTEGER DEFAULT 0, esAlojamiento INTEGER NOT NULL DEFAULT 0)');
+$pdo->exec("CREATE TABLE alojamientos (idAlojamiento INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT, disponible INTEGER, habilitado INTEGER, eliminado INTEGER DEFAULT 0, descripcion TEXT NOT NULL DEFAULT '', tipoMoneda TEXT NOT NULL DEFAULT 'PEN', precio TEXT NOT NULL DEFAULT '0.00')");
+$pdo->exec('CREATE TABLE estancias (idEstancia INTEGER, idEmpresa INTEGER, idAlojamiento INTEGER, estado TEXT, checkIn TEXT, checkOut TEXT)');
+$pdo->exec('CREATE VIEW vw_gestalo_estancias AS SELECT idEstancia, idEmpresa, idAlojamiento, estado, checkIn, checkOut FROM estancias');
 $pdo->exec('CREATE TABLE modulos (idModulo INTEGER, nombreModulo TEXT)');
 $pdo->exec('CREATE TABLE empresas_modulos (idEmpresa INTEGER, idModulo INTEGER, habilitado INTEGER, licenciaExpira TEXT)');
 $pdo->exec("INSERT INTO inmuebles (idInmueble, idEmpresa, nombreInmueble, zonaHoraria, habilitado, eliminado) VALUES
     (1, 1, 'Casa A', 'America/Lima', 1, 0), (2, 1, 'Casa deshabilitada', 'America/Lima', 0, 0),
     (3, 2, 'Otra empresa', 'America/Lima', 1, 0)");
-$pdo->exec("INSERT INTO alojamientos VALUES
+$pdo->exec("INSERT INTO alojamientos (idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado, eliminado) VALUES
     (1, 1, 1, 'Cuarto disponible', 1, 1, 0), (2, 1, 1, 'Cuarto ocupado', 0, 1, 0),
     (3, 1, 1, 'Cuarto deshabilitado', 1, 0, 0), (4, 1, 2, 'Casa deshabilitada', 1, 1, 0),
     (5, 2, 3, 'Otra empresa', 1, 1, 0), (6, 1, 1, 'Cuarto eliminado', 1, 1, 1)");
@@ -61,8 +62,9 @@ try {
         'El mensaje de inmueble duplicado es incorrecto.');
 }
 gestaloCrearInmueble($pdo, 2, 'Casa nueva', 'Dirección distinta', 'America/Lima');
-$idAlojamiento = gestaloCrearAlojamiento($pdo, 1, $idInmueble, 'Habitación de prueba', false, false);
-$stmt = $pdo->prepare('SELECT idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado FROM alojamientos WHERE idAlojamiento = ?');
+$descripcionAlojamiento = str_repeat('á', 2500);
+$idAlojamiento = gestaloCrearAlojamiento($pdo, 1, $idInmueble, 'Habitación de prueba', false, false, ' ' . $descripcionAlojamiento . ' ', 'PEN', '120.00');
+$stmt = $pdo->prepare('SELECT idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado, tipoMoneda, precio, descripcion FROM alojamientos WHERE idAlojamiento = ?');
 $stmt->execute([$idAlojamiento]);
 comprobar($stmt->fetch(PDO::FETCH_ASSOC) === [
     'idEmpresa' => 1,
@@ -70,13 +72,22 @@ comprobar($stmt->fetch(PDO::FETCH_ASSOC) === [
     'nombreAlojamiento' => 'Habitación de prueba',
     'disponible' => 0,
     'habilitado' => 0,
-], 'No guarda el alojamiento con su inmueble, empresa o casillas.');
+    'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => $descripcionAlojamiento,
+], 'No guarda el alojamiento con su inmueble, empresa, casillas o descripcion de 2500 caracteres.');
+$cambios = (int) $pdo->query('SELECT total_changes()')->fetchColumn();
+try {
+    gestaloCrearAlojamiento($pdo, 1, $idInmueble, 'Descripcion invalida', true, true, $descripcionAlojamiento . 'á', 'PEN', '120.00');
+    throw new RuntimeException('Acepta una descripcion de mas de 2500 caracteres.');
+} catch (InvalidArgumentException $e) {
+    comprobar((int) $pdo->query('SELECT total_changes()')->fetchColumn() === $cambios && !$pdo->inTransaction(),
+        'La descripcion invalida escribe datos o deja abierta la transaccion.');
+}
 comprobar(count(gestaloListarInmueblesNoEliminados($pdo, 1)) === 4,
     'El selector no limita los inmuebles a la empresa.');
 comprobar(gestaloBuscarInmueble($pdo, 2, $idInmueble) === null,
     'Permite buscar un inmueble perteneciente a otra empresa.');
 try {
-    gestaloCrearAlojamiento($pdo, 2, $idInmueble, 'Habitación ajena', true, true);
+    gestaloCrearAlojamiento($pdo, 2, $idInmueble, 'Habitación ajena', true, true, '', 'PEN', '120.00');
     throw new RuntimeException('Acepta asignar un inmueble de otra empresa.');
 } catch (DomainException $e) {
     comprobar($e->getMessage() === 'El inmueble no existe o no pertenece a esta empresa.',
@@ -248,10 +259,12 @@ comprobar(gestaloBuscarDatosAlojamiento($pdo, 2, 3) === null,
     'La consulta de datos de alojamiento mezcla empresas.');
 $otrosAntes = $pdo->query('SELECT * FROM alojamientos WHERE idAlojamiento <> 3 ORDER BY idAlojamiento')->fetchAll(PDO::FETCH_ASSOC);
 $inmueblesAntes = $pdo->query('SELECT * FROM inmuebles ORDER BY idInmueble')->fetchAll(PDO::FETCH_ASSOC);
-gestaloActualizarAlojamiento($pdo, 1, 3, $idInmuebleInhabilitado, ' Habitación editada ', false, false);
+$descripcionEditada = str_repeat('á', 2500);
+gestaloActualizarAlojamiento($pdo, 1, 3, $idInmuebleInhabilitado, ' Habitación editada ', false, false, ' ' . $descripcionEditada . ' ');
 $datosEditados = gestaloBuscarDatosAlojamiento($pdo, 1, 3);
 comprobar((int) $datosEditados['idInmueble'] === $idInmuebleInhabilitado
     && $datosEditados['nombreAlojamiento'] === 'Habitación editada'
+    && $datosEditados['descripcion'] === $descripcionEditada
     && (int) $datosEditados['disponible'] === 0 && (int) $datosEditados['habilitado'] === 0
     && (int) $datosEditados['eliminado'] === 0,
     'Editar no guarda nombre, inmueble y casillas con sus valores correctos.');
@@ -259,15 +272,26 @@ comprobar(array_column(gestaloListarEstadosAlojamientos($pdo, 1, '', '', $idInmu
     && !in_array(3, array_column(gestaloListarEstadosAlojamientos($pdo, 1, '', '', 1), 'idAlojamiento'), true),
     'La tabla no refleja el cambio de inmueble del alojamiento.');
 gestaloActualizarAlojamiento($pdo, 1, 3, $idInmuebleInhabilitado, 'Habitación editada', false, false);
-gestaloActualizarAlojamiento($pdo, 1, 3, 1, 'Habitación editada', true, true);
+comprobar(gestaloBuscarDatosAlojamiento($pdo, 1, 3)['descripcion'] === $descripcionEditada,
+    'Una llamada sin descripcion borra la informacion existente.');
+gestaloActualizarAlojamiento($pdo, 1, 3, 1, 'Habitación editada', true, true, '');
 $datosEditados = gestaloBuscarDatosAlojamiento($pdo, 1, 3);
 comprobar((int) $datosEditados['disponible'] === 1 && (int) $datosEditados['habilitado'] === 1
     && (int) $datosEditados['idInmueble'] === 1,
     'Editar no restaura las casillas o falla al guardar sin cambios.');
+comprobar($datosEditados['descripcion'] === '', 'No permite vaciar la descripcion opcional.');
 comprobar($otrosAntes === $pdo->query('SELECT * FROM alojamientos WHERE idAlojamiento <> 3 ORDER BY idAlojamiento')->fetchAll(PDO::FETCH_ASSOC)
     && $inmueblesAntes === $pdo->query('SELECT * FROM inmuebles ORDER BY idInmueble')->fetchAll(PDO::FETCH_ASSOC),
     'Editar un alojamiento altera otras filas, empresas o inmuebles.');
 $todosAntes = $pdo->query('SELECT * FROM alojamientos ORDER BY idAlojamiento')->fetchAll(PDO::FETCH_ASSOC);
+try {
+    gestaloActualizarAlojamiento($pdo, 1, 3, 1, 'No guardar', false, false, $descripcionEditada . 'á');
+    throw new RuntimeException('Editar acepta una descripcion de mas de 2500 caracteres.');
+} catch (InvalidArgumentException $e) {
+    comprobar(!$pdo->inTransaction()
+        && $todosAntes === $pdo->query('SELECT * FROM alojamientos ORDER BY idAlojamiento')->fetchAll(PDO::FETCH_ASSOC),
+        'La descripcion invalida modifica datos o deja abierta la transaccion.');
+}
 foreach ([[5, 1], [6, 1], [999, 1], [3, 3], [3, 2], [3, 999]] as [$idEditar, $idDestino]) {
     try {
         gestaloActualizarAlojamiento($pdo, 1, $idEditar, $idDestino, 'No guardar', false, false);
@@ -287,4 +311,116 @@ foreach ([[3, 1, ''], [3, 1, str_repeat('á', 101)], [0, 1, 'Nombre'], [3, 0, 'N
             'La validacion fallida de alojamiento modifica datos.');
     }
 }
+$normal = gestaloCrearInmueble($pdo, 1, 'Normal para unidad', 'Calle', 'America/Lima');
+$normalAlojamiento = gestaloCrearAlojamiento($pdo, 1, $normal, 'Cuarto normal', true, true, '', 'PEN', '120.00');
+comprobar(gestaloBuscarDatosAlojamiento($pdo, 1, $normalAlojamiento)['descripcion'] === '',
+    'Crear sin descripcion no conserva el valor vacio permitido.');
+$descripcion = str_repeat('á', 2500);
+$unidad = gestaloCrearInmueble($pdo, 1, 'Unidad completa', 'Calle', 'America/Lima', true, [
+    'nombre' => ' Casa completa ', 'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => $descripcion, 'disponible' => false, 'habilitado' => false,
+]);
+$filas = gestaloListarEstadosAlojamientos($pdo, 1, '', '', $unidad);
+comprobar((int) gestaloBuscarInmueble($pdo, 1, $unidad)['esAlojamiento'] === 1
+    && count($filas) === 1 && $filas[0]['nombreAlojamiento'] === 'Casa completa'
+    && $filas[0]['descripcion'] === $descripcion && (int) $filas[0]['disponible'] === 0
+    && (int) $filas[0]['habilitado'] === 0, 'No crea la unidad con un único alojamiento y sus datos.');
+$idUnico = (int) $filas[0]['idAlojamiento'];
+$antesUnidad = $pdo->query('SELECT * FROM alojamientos ORDER BY idAlojamiento')->fetchAll(PDO::FETCH_ASSOC);
+foreach ([
+    fn() => gestaloCrearAlojamiento($pdo, 1, $unidad, 'Segundo', true, true, '', 'PEN', '120.00'),
+    fn() => gestaloActualizarAlojamiento($pdo, 1, $idUnico, $normal, 'Trasladado', true, true),
+    fn() => gestaloActualizarAlojamiento($pdo, 1, $normalAlojamiento, $unidad, 'Añadido', true, true),
+] as $accion) {
+    try {
+        $accion();
+        throw new RuntimeException('Permite separar o ampliar la unidad.');
+    } catch (DomainException $e) {
+        comprobar(!$pdo->inTransaction()
+            && $antesUnidad === $pdo->query('SELECT * FROM alojamientos ORDER BY idAlojamiento')->fetchAll(PDO::FETCH_ASSOC),
+            'El rechazo de la asignacion modifica los alojamientos.');
+    }
+}
+gestaloActualizarAlojamiento($pdo, 1, $idUnico, $unidad, 'Unidad editada', true, false);
+comprobar(gestaloBuscarDatosAlojamiento($pdo, 1, $idUnico)['descripcion'] === $descripcion,
+    'Editar la unidad en el mismo inmueble pierde su descripcion.');
+$antesInmuebles = (int) $pdo->query('SELECT COUNT(*) FROM inmuebles')->fetchColumn();
+$edicion = ['nombre' => 'Unidad conjunta editada', 'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => 'Nueva descripcion',
+    'disponible' => false, 'habilitado' => true];
+$confirmados = gestaloDatosEdicionInmueble($pdo, 1, $unidad);
+gestaloActualizarInmueble($pdo, 1, $unidad, 'Inmueble editado', 'Nueva calle', 'Europe/Madrid', $edicion, $confirmados);
+$actualizada = gestaloDatosEdicionInmueble($pdo, 1, $unidad);
+comprobar($actualizada['inmueble']['nombreInmueble'] === 'Inmueble editado'
+    && (int) $actualizada['inmueble']['esAlojamiento'] === 1
+    && (int) $actualizada['alojamiento']['idAlojamiento'] === $idUnico
+    && $actualizada['alojamiento']['descripcion'] === 'Nueva descripcion'
+    && (int) $actualizada['alojamiento']['disponible'] === 0
+    && (int) $actualizada['alojamiento']['habilitado'] === 1,
+    'La edicion conjunta no actualiza ambos registros conservando su tipo y asignacion.');
+$pdo->exec("UPDATE alojamientos SET descripcion = 'Cambio concurrente' WHERE idAlojamiento = $idUnico");
+$concurrente = gestaloDatosEdicionInmueble($pdo, 1, $unidad);
+try {
+    gestaloActualizarInmueble($pdo, 1, $unidad, 'No guardar', 'Calle', 'America/Lima', $edicion, $actualizada);
+    throw new RuntimeException('Sobrescribe un cambio posterior a la confirmacion.');
+} catch (DomainException $e) {
+    comprobar($concurrente === gestaloDatosEdicionInmueble($pdo, 1, $unidad),
+        'El rechazo por concurrencia modifica la unidad.');
+}
+$pdo->exec("CREATE TRIGGER fallar_edicion BEFORE UPDATE ON alojamientos
+    WHEN NEW.nombreAlojamiento = 'Falla edicion' BEGIN SELECT RAISE(ABORT, 'Fallo de edicion'); END");
+try {
+    gestaloActualizarInmueble($pdo, 1, $unidad, 'No guardar tampoco', 'Calle', 'America/Lima',
+        array_replace($edicion, ['nombre' => 'Falla edicion']), $concurrente);
+    throw new RuntimeException('No fuerza el fallo de la edicion del alojamiento.');
+} catch (PDOException $e) {
+    comprobar(!$pdo->inTransaction() && $concurrente === gestaloDatosEdicionInmueble($pdo, 1, $unidad),
+        'Un fallo del alojamiento deja guardado el inmueble.');
+}
+$antesAlojamientos = (int) $pdo->query('SELECT COUNT(*) FROM alojamientos')->fetchColumn();
+try {
+    gestaloCrearInmueble($pdo, 1, 'Descripcion invalida', 'Calle', 'America/Lima', true, [
+        'nombre' => 'Unidad', 'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => $descripcion . 'á', 'disponible' => true, 'habilitado' => true,
+    ]);
+    throw new RuntimeException('Acepta mas de 2500 caracteres en la descripcion.');
+} catch (InvalidArgumentException $e) {
+    comprobar((int) $pdo->query('SELECT COUNT(*) FROM inmuebles')->fetchColumn() === $antesInmuebles,
+        'La descripcion invalida crea un inmueble.');
+}
+$pdo->exec("CREATE TRIGGER fallar_unidad BEFORE INSERT ON alojamientos
+    WHEN NEW.nombreAlojamiento = 'Falla unidad' BEGIN SELECT RAISE(ABORT, 'Fallo de prueba'); END");
+try {
+    gestaloCrearInmueble($pdo, 1, 'Unidad con fallo', 'Calle', 'America/Lima', true, [
+        'nombre' => 'Falla unidad', 'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => '', 'disponible' => true, 'habilitado' => true,
+    ]);
+    throw new RuntimeException('No se fuerza el fallo del alojamiento.');
+} catch (PDOException $e) {
+    comprobar(!$pdo->inTransaction()
+        && (int) $pdo->query('SELECT COUNT(*) FROM inmuebles')->fetchColumn() === $antesInmuebles
+        && (int) $pdo->query('SELECT COUNT(*) FROM alojamientos')->fetchColumn() === $antesAlojamientos,
+        'Un fallo del alojamiento deja creado el inmueble o una transaccion abierta.');
+}
+foreach (['-0.01', '1.001', '100000000000', '1e2', '', 'NaN'] as $precioInvalido) {
+    $cambios = (int) $pdo->query('SELECT total_changes()')->fetchColumn();
+    try {
+        gestaloCrearAlojamiento($pdo, 1, $normal, 'No guardar tarifa', true, true, '', 'PEN', $precioInvalido);
+        throw new RuntimeException('Acepta un precio invalido: ' . $precioInvalido);
+    } catch (InvalidArgumentException $e) {
+        comprobar(!$pdo->inTransaction() && (int) $pdo->query('SELECT total_changes()')->fetchColumn() === $cambios,
+            'El precio invalido modifica datos.');
+    }
+}
+$estadoTarifa = gestaloDatosEdicionInmueble($pdo, 1, $unidad);
+$unicoTarifa = $estadoTarifa['alojamiento'];
+gestaloActualizarInmueble($pdo, 1, $unidad, $estadoTarifa['inmueble']['nombreInmueble'],
+    $estadoTarifa['inmueble']['direccionInmueble'], $estadoTarifa['inmueble']['zonaHoraria'], [
+        'nombre' => $unicoTarifa['nombreAlojamiento'], 'descripcion' => $unicoTarifa['descripcion'],
+        'disponible' => (bool) $unicoTarifa['disponible'], 'habilitado' => (bool) $unicoTarifa['habilitado'],
+        'tipoMoneda' => 'USD', 'precio' => '99999999999.99',
+    ], $estadoTarifa);
+$unicoTarifa = gestaloDatosEdicionInmueble($pdo, 1, $unidad)['alojamiento'];
+comprobar($unicoTarifa['tipoMoneda'] === 'USD' && $unicoTarifa['precio'] === '99999999999.99',
+    'Editar el inmueble no conserva moneda y precio maximo con precision exacta.');
+gestaloActualizarAlojamiento($pdo, 1, $normalAlojamiento, $normal, 'Cuarto normal', true, true, '', 'JPY', '0');
+$tarifaCero = gestaloBuscarDatosAlojamiento($pdo, 1, $normalAlojamiento);
+comprobar($tarifaCero['tipoMoneda'] === 'JPY' && $tarifaCero['precio'] === '0.00',
+    'Editar alojamiento no admite precio cero con la moneda seleccionada.');
 echo "Pruebas de consultas y aislamiento: correctas.\n";

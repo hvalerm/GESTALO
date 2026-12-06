@@ -73,6 +73,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
     $despues = [];
     $etiquetas = [];
     $identificacion = [];
+    $estadoInmueble = null;
     switch ($accion) {
         case 'alojamiento_eliminar':
             if (($_POST['tipo'] ?? null) !== 'alojamiento') {
@@ -90,24 +91,82 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             $etiquetas = ['nombreInmueble' => 'Nombre', 'direccionInmueble' => 'Dirección', 'zonaHoraria' => 'Zona horaria'];
             if ($accion === 'inmueble_actualizar') {
                 $id = $entero('idInmueble');
-                $registro = gestaloBuscarInmueble($pdo, $idEmpresa, $id);
-                if ($registro === null || (int) $registro['eliminado'] !== 0) {
-                    throw new DomainException('El inmueble no existe, fue eliminado o no pertenece a esta empresa.');
+                if (array_key_exists('esAlojamiento', $_POST)) {
+                    throw new InvalidArgumentException('El tipo del inmueble se define al crear y no se puede cambiar.');
                 }
+                $estadoInmueble = gestaloDatosEdicionInmueble($pdo, $idEmpresa, $id);
+                $registro = $estadoInmueble['inmueble'];
                 $datos['idInmueble'] = (string) $id;
                 $antes = array_intersect_key($registro, $etiquetas);
                 $identificacion['Inmueble (ID)'] = (string) $id;
                 gestaloComprobarNombreInmueble($pdo, $idEmpresa, $nombre, $id);
+                $etiquetas['esAlojamiento'] = 'Es también un alojamiento (tipo fijo)';
+                $antes['esAlojamiento'] = (string) $registro['esAlojamiento'];
+                if ($estadoInmueble['alojamiento'] !== null) {
+                    $unico = $estadoInmueble['alojamiento'];
+                    $datos['nombreAlojamiento'] = gestaloValidarNombreAlojamiento($texto('nombreAlojamiento'));
+                    $datos['descripcionAlojamiento'] = gestaloValidarDescripcionAlojamiento($texto('descripcionAlojamiento'));
+                    $datos['tipoMonedaAlojamiento'] = gestaloValidarTipoMoneda($texto('tipoMonedaAlojamiento'));
+                    $datos['precioAlojamiento'] = gestaloValidarPrecio($texto('precioAlojamiento'));
+                    $etiquetas += ['nombreAlojamiento' => 'Nombre del alojamiento',
+                        'descripcionAlojamiento' => 'Descripción del alojamiento',
+                        'tipoMonedaAlojamiento' => 'Tipo de moneda', 'precioAlojamiento' => 'Precio',
+                        'disponibleAlojamiento' => 'Disponible', 'habilitadoAlojamiento' => 'Habilitado del alojamiento'];
+                    $antes += ['nombreAlojamiento' => $unico['nombreAlojamiento'],
+                        'descripcionAlojamiento' => $unico['descripcion'],
+                        'tipoMonedaAlojamiento' => $unico['tipoMoneda'], 'precioAlojamiento' => $unico['precio'],
+                        'disponibleAlojamiento' => (string) $unico['disponible'],
+                        'habilitadoAlojamiento' => (string) $unico['habilitado']];
+                    foreach (['disponibleAlojamiento', 'habilitadoAlojamiento'] as $campo) {
+                        if ($check($campo) === '1') {
+                            $datos[$campo] = '1';
+                        }
+                    }
+                }
             } else {
                 gestaloComprobarNombreInmueble($pdo, $idEmpresa, $nombre);
                 if ($check('habilitado') === '1') {
                     $datos['habilitado'] = '1';
                 }
                 $etiquetas['habilitado'] = 'Habilitado';
+                $etiquetas['esAlojamiento'] = 'Es también un alojamiento';
+                if ($check('esAlojamiento') === '1') {
+                    $datos['esAlojamiento'] = '1';
+                    $datos['nombreAlojamiento'] = gestaloValidarNombreAlojamiento($texto('nombreAlojamiento'));
+                    $datos['descripcionAlojamiento'] = gestaloValidarDescripcionAlojamiento($texto('descripcionAlojamiento'));
+                    $datos['tipoMonedaAlojamiento'] = gestaloValidarTipoMoneda($texto('tipoMonedaAlojamiento'));
+                    $datos['precioAlojamiento'] = gestaloValidarPrecio($texto('precioAlojamiento'));
+                    $etiquetas += ['nombreAlojamiento' => 'Nombre del alojamiento',
+                        'descripcionAlojamiento' => 'Descripción del alojamiento',
+                        'tipoMonedaAlojamiento' => 'Tipo de moneda', 'precioAlojamiento' => 'Precio',
+                        'disponibleAlojamiento' => 'Disponible', 'habilitadoAlojamiento' => 'Habilitado del alojamiento'];
+                    foreach (['disponibleAlojamiento', 'habilitadoAlojamiento'] as $campo) {
+                        if ($check($campo) === '1') {
+                            $datos[$campo] = '1';
+                        }
+                    }
+                }
             }
             $despues = array_intersect_key($datos, $etiquetas);
+            if ($accion === 'inmueble_actualizar') {
+                $despues['esAlojamiento'] = $antes['esAlojamiento'];
+                if ($estadoInmueble['alojamiento'] !== null) {
+                    $despues['disponibleAlojamiento'] = $datos['disponibleAlojamiento'] ?? '0';
+                    $despues['habilitadoAlojamiento'] = $datos['habilitadoAlojamiento'] ?? '0';
+                }
+                $ordenados = [];
+                foreach (array_keys($etiquetas) as $campo) {
+                    $ordenados[$campo] = $despues[$campo];
+                }
+                $despues = $ordenados;
+            }
             if ($accion === 'inmueble_crear') {
                 $despues['habilitado'] = $datos['habilitado'] ?? '0';
+                $despues['esAlojamiento'] = $datos['esAlojamiento'] ?? '0';
+                if (isset($datos['esAlojamiento'])) {
+                    $despues['disponibleAlojamiento'] = $datos['disponibleAlojamiento'] ?? '0';
+                    $despues['habilitadoAlojamiento'] = $datos['habilitadoAlojamiento'] ?? '0';
+                }
             }
             break;
         case 'alojamiento_crear':
@@ -125,6 +184,15 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 }
             }
             $etiquetas = ['nombreAlojamiento' => 'Nombre', 'idInmueble' => 'Inmueble', 'disponible' => 'Disponible', 'habilitado' => 'Habilitado'];
+            if ($accion === 'alojamiento_crear') {
+                $datos['descripcionAlojamiento'] = gestaloValidarDescripcionAlojamiento(
+                    array_key_exists('descripcionAlojamiento', $_POST) ? $texto('descripcionAlojamiento') : ''
+                );
+                $etiquetas['descripcionAlojamiento'] = 'Descripción del alojamiento';
+                $datos['tipoMoneda'] = gestaloValidarTipoMoneda($texto('tipoMoneda'));
+                $datos['precio'] = gestaloValidarPrecio($texto('precio'));
+                $etiquetas += ['tipoMoneda' => 'Tipo de moneda', 'precio' => 'Precio'];
+            }
             if ($accion === 'alojamiento_actualizar') {
                 $id = $entero('idAlojamiento');
                 $registro = gestaloBuscarDatosAlojamiento($pdo, $idEmpresa, $id);
@@ -137,13 +205,27 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     'idInmueble' => (string) $registro['idInmueble'],
                     'disponible' => (string) $registro['disponible'],
                     'habilitado' => (string) $registro['habilitado'],
+                    'descripcionAlojamiento' => $registro['descripcion'],
+                    'tipoMoneda' => $registro['tipoMoneda'], 'precio' => $registro['precio'],
                 ];
+                $datos['descripcionAlojamiento'] = gestaloValidarDescripcionAlojamiento(
+                    array_key_exists('descripcionAlojamiento', $_POST) ? $texto('descripcionAlojamiento') : $registro['descripcion']
+                );
+                $etiquetas['descripcionAlojamiento'] = 'Descripción del alojamiento';
+                $datos['tipoMoneda'] = gestaloValidarTipoMoneda($texto('tipoMoneda'));
+                $datos['precio'] = gestaloValidarPrecio($texto('precio'));
+                $etiquetas += ['tipoMoneda' => 'Tipo de moneda', 'precio' => 'Precio'];
                 $identificacion['Alojamiento (ID)'] = (string) $id;
             }
+            gestaloComprobarAsignacionAlojamiento($pdo, $idEmpresa, $idInmueble,
+                $accion === 'alojamiento_actualizar' ? $id : null);
             $despues = [
                 'nombreAlojamiento' => $nombre, 'idInmueble' => (string) $idInmueble,
                 'disponible' => $datos['disponible'] ?? '0', 'habilitado' => $datos['habilitado'] ?? '0',
             ];
+            $despues['descripcionAlojamiento'] = $datos['descripcionAlojamiento'];
+            $despues['tipoMoneda'] = $datos['tipoMoneda'];
+            $despues['precio'] = $datos['precio'];
             break;
         case 'inmueble_habilitar':
         case 'alojamiento_habilitar':
@@ -176,7 +258,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
     }
     foreach ($etiquetas as $campo => $etiqueta) {
         $formatear = static function ($valor) use ($campo, $pdo, $idEmpresa): string {
-            if (in_array($campo, ['habilitado', 'disponible'], true)) {
+            if (in_array($campo, ['habilitado', 'disponible', 'esAlojamiento', 'disponibleAlojamiento', 'habilitadoAlojamiento'], true)) {
                 return (string) $valor === '1' ? 'Sí' : 'No';
             }
             if ($campo === 'idInmueble') {
@@ -200,7 +282,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
         'inmueble_habilitar' => 'Cambiar estado del inmueble', 'alojamiento_habilitar' => 'Cambiar estado del alojamiento',
     ];
     return [
-        'datos' => $datos, 'antes' => $antes, 'detalles' => $detalles,
+        'datos' => $datos, 'antes' => $estadoInmueble ?? $antes, 'detalles' => $detalles,
         'titulo' => $titulos[$accion], 'sinCambios' => $antes !== null && $antes === $despues,
     ];
 }

@@ -125,7 +125,10 @@ DocumentRoot "$root"
     AllowOverride None
     Require all denied
 </Directory>
-<LocationMatch "^/(?:$|index\.html|index\.php|Complementos/login\.php|Complementos/logout\.php|Complementos/ModoAnfitrion/vistaAnfitrion\.php|Complementos/ElementosVistaBasica/img/OpenDoors\.png)$">
+<LocationMatch "^/(?:$|index\.html|index\.php|Complementos/login\.php|Complementos/logout\.php|Complementos/ModoAnfitrion/vistaAnfitrion\.php|Complementos/ElementosVistaBasica/img/(?:OpenDoors|SIM)\.png)$">
+    Require all granted
+</LocationMatch>
+<LocationMatch "^/Modulos/GESTALO/img/SIM\.png$">
     Require all granted
 </LocationMatch>
 <LocationMatch "^/Modulos/[^/]+/(?:Nucleo|Configuracion)/(?!(?i:util)(?:/|$)|.*/(?i:util)(?:/|$))(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:php|css|js|png|jpg|svg)$">

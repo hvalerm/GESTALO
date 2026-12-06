@@ -66,6 +66,10 @@ En Render se reconoce HTTPS mediante X-Forwarded-Proto solo cuando la
 variable automatica RENDER es true. Fuera de Render se requiere HTTPS
 directo; no configures RENDER=true en servidores expuestos sin ese proxy.
 El script iniciar-https.ps1 es exclusivo de las pruebas locales con XAMPP.
+El favicon SIM.png se permite expresamente en la carpeta de imagenes del
+anfitrion y dentro de GESTALO. No se habilita el resto de la vista previa
+ni las carpetas internas. Al cambiar estas reglas, reiniciar HTTPS local
+para regenerar su configuracion; en Docker, reconstruir la imagen.
 
 Para iniciar desde la raiz ejecuta .\iniciarPrueba.ps1. El script lee el
 archivo de conexion indicado en su primera linea y detecta las IPv4 activas;
