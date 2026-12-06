@@ -30,7 +30,7 @@ function gestaloPrepararEliminacionInmueble(
     }
     $stmt = $pdo->prepare(
         'SELECT idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado, eliminado
-         FROM alojamientos WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0 ORDER BY idAlojamiento'
+         FROM vw_gestalo_alojamientos WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0 ORDER BY idAlojamiento'
         . ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '')
     );
     $stmt->execute([$idEmpresa, $idInmueble]);
@@ -64,12 +64,7 @@ function gestaloPrepararEliminacionAlojamiento(
 
 function gestaloBloquearEmpresaParaEliminar(PDO $pdo, int $idEmpresa): void
 {
-    $stmt = $pdo->prepare('SELECT idEmpresa FROM empresas WHERE idEmpresa = ?'
-        . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : ''));
-    $stmt->execute([$idEmpresa]);
-    if ($stmt->fetchColumn() === false) {
-        throw new DomainException('La empresa no está inicializada en GESTALO. Contacta al administrador.');
-    }
+    gestaloBloquearEmpresa($pdo, $idEmpresa);
 }
 
 function gestaloEliminarInmueble(
@@ -84,16 +79,16 @@ function gestaloEliminarInmueble(
         }
         if ($modo === 'trasladar') {
             $stmt = $pdo->prepare(
-                'UPDATE alojamientos SET idInmueble = ? WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0'
+                'UPDATE vw_gestalo_alojamientos SET idInmueble = ? WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0'
             );
             $stmt->execute([$idDestino, $idEmpresa, $idInmueble]);
         } elseif ($modo === 'todos') {
             $stmt = $pdo->prepare(
-                'UPDATE alojamientos SET eliminado = 1 WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0'
+                'UPDATE vw_gestalo_alojamientos SET eliminado = 1 WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0'
             );
             $stmt->execute([$idEmpresa, $idInmueble]);
         }
-        $stmt = $pdo->prepare('UPDATE inmuebles SET eliminado = 1 WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0');
+        $stmt = $pdo->prepare('UPDATE vw_gestalo_inmuebles SET eliminado = 1 WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0');
         $stmt->execute([$idEmpresa, $idInmueble]);
         if ($stmt->rowCount() !== 1) {
             throw new DomainException('No se pudo eliminar el inmueble seleccionado.');
@@ -118,7 +113,7 @@ function gestaloEliminarAlojamiento(
             throw new DomainException('Los datos cambiaron desde la confirmación. Solicita nuevamente la eliminación.');
         }
         $stmt = $pdo->prepare(
-            'UPDATE alojamientos SET eliminado = 1
+            'UPDATE vw_gestalo_alojamientos SET eliminado = 1
              WHERE idEmpresa = ? AND idInmueble = ? AND idAlojamiento = ? AND eliminado = 0'
         );
         $stmt->execute([$idEmpresa, $idInmueble, $idAlojamiento]);

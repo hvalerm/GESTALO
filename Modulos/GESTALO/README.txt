@@ -189,9 +189,24 @@ Instalacion
    OpenDoors: ese selecciona otra base. No incluir contrasenas en el codigo
    ni en este archivo. Revisar la configuracion y verificacion TLS del anfitrion.
 5. Con autorizacion, preparar el esquema MySQL 8.4 y permisos necesarios.
-   Nucleo/util/esquema.sql es un esquema inicial para una base vacia, no una
-   migracion ni un script que pueda repetirse sin mas. No ejecutarlo sobre
-   datos existentes sin respaldo y un plan de migracion.
+   La estructura oficial se mantiene en gestalo_prod.sql fuera del modulo.
+   Nucleo/util/esquema.sql es una copia inicial que puede estar desactualizada:
+   no usarla como migracion ni ejecutarla sobre una base existente.
+   Para una base existente sin estas interfaces, instalar una sola vez
+   Nucleo/util/interfaces.sql en la base GESTALO, previa revision y respaldo.
+   En una instalacion nueva, el SQL de referencia ya incluye las mismas
+   vistas y procedimiento: no instalar las interfaces por segunda vez.
+   El instalador necesita CREATE VIEW y CREATE ROUTINE en GESTALO y SELECT
+   sobre empresas.modulos y empresas.empresas_modulos. El DEFINER debe seguir
+   existiendo y contar con los permisos requeridos sobre las tablas subyacentes,
+   incluido el bloqueo de la empresa por el procedimiento.
+   Conceder a la cuenta de aplicacion SELECT en vw_gestalo_empresas,
+   vw_gestalo_modulos y vw_gestalo_estancias; SELECT, INSERT y UPDATE en
+   vw_gestalo_inmuebles y vw_gestalo_alojamientos; y EXECUTE en
+   sp_gestalo_bloquear_empresa. No conceder acceso directo a tablas GESTALO
+   ni permitirlo por permisos globales o de toda la base. El anfitrion
+   conserva sus permisos y controles propios. Las vistas no reemplazan la
+   autorizacion ni los filtros de la aplicacion por empresa.
    Su clave foranea apunta literalmente a empresas.empresas; comprobar que
    ese sea el nombre real de la base general configurada por el anfitrion y
    que este en el mismo servidor. La relacion restringe el borrado de la
@@ -218,17 +233,26 @@ cancelacion, integridad, expiracion, revalidacion y ausencia de escrituras
 antes de aceptar. Las acciones de base de datos requieren el popup; limpiar
 campos no lo requiere. Sus resultados usan una notificacion inferior.
 php tests\eliminaciones.php comprueba eliminacion individual, cascada, traslado,
-aislamiento por empresa, preservacion de datos, cambios concurrentes y rollback
-con SQLite en memoria, sin conectarse a la base de produccion.
+aislamiento por empresa, preservacion de datos, cambios concurrentes y rollback.
 
-Ejecutar php tests\consultas.php con PDO SQLite disponible.
+Estas pruebas y php tests\consultas.php requieren PDO MySQL y un servidor
+MySQL 8.4 exclusivo de prueba en 127.0.0.1. Configurar en el entorno
+GESTALO_PREVIEW_DB_PORT, GESTALO_PREVIEW_DB_USER y GESTALO_PREVIEW_DB_PASS.
+La cuenta debe poder crear, usar y eliminar bases temporales, vistas,
+procedimientos y triggers. Nunca usar credenciales ni un servidor de
+produccion: cada proceso crea una base aleatoria gestalo_preview_ y la
+elimina al terminar. Si el proceso termina abruptamente, un administrador
+debe revisar y retirar solo la base temporal que haya quedado.
+tests\crud_mysql.php requiere ademas una base aislada gestalo_test_ con el
+esquema oficial, las interfaces y una cuenta limitada a las vistas y al
+procedimiento; recibe GESTALO_TEST_MYSQL_PORT, GESTALO_TEST_MYSQL_DB,
+GESTALO_TEST_MYSQL_USER y GESTALO_TEST_MYSQL_PASS.
 Para probar el formulario con datos ficticios, iniciar desde la raiz:
 php -S 127.0.0.1:8141 Complementos\ElementosVistaBasica\router.php
 En otra terminal ejecutar php tests\creacion_alojamientos.php http://127.0.0.1:8141
 Comprueba cancelacion, datos conservados, Nuevo alojamiento y el inmueble
 recien creado. Detener el servidor de prueba al terminar.
 En el proyecto independiente, php Complementos\tests\menu_multiempresa.php
-verifica el menu con la vista previa y datos ficticios. Tambien se probaron
-copias aisladas del panel y la autorizacion del anfitrion con SQLite.
+verifica el menu con la vista previa y datos ficticios.
 Falta validar la integracion instalada con cuentas de prueba del anfitrion.
 No se ha autorizado ni ejecutado la instalacion en la base real.

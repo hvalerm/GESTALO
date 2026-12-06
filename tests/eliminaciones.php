@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
+require_once __DIR__ . '/mysql_prueba.php';
 
 function verificarEliminacion(bool $condicion, string $mensaje): void
 {
@@ -10,19 +11,12 @@ function verificarEliminacion(bool $condicion, string $mensaje): void
 
 function baseEliminaciones(): PDO
 {
-    $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    $pdo->exec('PRAGMA foreign_keys = ON');
-    $pdo->exec('CREATE TABLE empresas (idEmpresa INTEGER PRIMARY KEY)');
+    $pdo = crearBaseTemporalVistaPrevia();
+    $pdo->exec('ALTER TABLE inmuebles ADD UNIQUE KEY (idEmpresa, idInmueble), ADD FOREIGN KEY (idEmpresa) REFERENCES empresas (idEmpresa)');
+    $pdo->exec('ALTER TABLE alojamientos ADD UNIQUE KEY (idEmpresa, idAlojamiento), ADD FOREIGN KEY (idEmpresa, idInmueble) REFERENCES inmuebles (idEmpresa, idInmueble)');
+    $pdo->exec('ALTER TABLE estancias ADD FOREIGN KEY (idEmpresa, idAlojamiento) REFERENCES alojamientos (idEmpresa, idAlojamiento)');
+    $pdo->exec('CREATE TABLE personal_tarea (idTarea INT PRIMARY KEY, idEmpresa INT, idAlojamiento INT, FOREIGN KEY (idEmpresa, idAlojamiento) REFERENCES alojamientos (idEmpresa, idAlojamiento))');
     $pdo->exec('INSERT INTO empresas VALUES (1), (2)');
-    $pdo->exec('CREATE TABLE inmuebles (idInmueble INTEGER PRIMARY KEY, idEmpresa INTEGER, nombreInmueble TEXT, direccionInmueble TEXT, zonaHoraria TEXT, habilitado INTEGER, eliminado INTEGER, esAlojamiento INTEGER NOT NULL DEFAULT 0,
-        UNIQUE (idEmpresa, idInmueble), FOREIGN KEY (idEmpresa) REFERENCES empresas (idEmpresa) ON DELETE RESTRICT ON UPDATE RESTRICT)');
-    $pdo->exec("CREATE TABLE alojamientos (idAlojamiento INTEGER PRIMARY KEY, idEmpresa INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT, disponible INTEGER, habilitado INTEGER, eliminado INTEGER, descripcion TEXT NOT NULL DEFAULT '', tipoMoneda TEXT NOT NULL DEFAULT 'PEN', precio TEXT NOT NULL DEFAULT '0.00',
-        UNIQUE (idEmpresa, idInmueble, idAlojamiento), UNIQUE (idEmpresa, idAlojamiento),
-        FOREIGN KEY (idEmpresa, idInmueble) REFERENCES inmuebles (idEmpresa, idInmueble) ON DELETE RESTRICT ON UPDATE RESTRICT)");
-    $pdo->exec('CREATE TABLE estancias (idEstancia INTEGER PRIMARY KEY, idEmpresa INTEGER, idAlojamiento INTEGER,
-        FOREIGN KEY (idEmpresa, idAlojamiento) REFERENCES alojamientos (idEmpresa, idAlojamiento) ON DELETE RESTRICT ON UPDATE RESTRICT)');
-    $pdo->exec('CREATE TABLE personal_tarea (idTarea INTEGER PRIMARY KEY, idEmpresa INTEGER, idAlojamiento INTEGER,
-        FOREIGN KEY (idEmpresa, idAlojamiento) REFERENCES alojamientos (idEmpresa, idAlojamiento) ON DELETE RESTRICT ON UPDATE RESTRICT)');
     $pdo->exec("INSERT INTO inmuebles (idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado) VALUES
         (1, 1, 'Origen', 'Calle 1', 'America/Lima', 1, 0),
         (2, 1, 'Destino deshabilitado', 'Calle 2', 'Europe/Madrid', 0, 0),
@@ -34,7 +28,7 @@ function baseEliminaciones(): PDO
         (3, 1, 1, 'Historico', 0, 0, 1), (4, 1, 2, 'Ya en destino', 1, 1, 0),
         (5, 2, 5, 'Otra empresa', 1, 1, 0), (6, 1, 4, 'Inmueble eliminado', 1, 1, 0),
         (7, 1, 3, 'Historico sin activos', 1, 0, 1)");
-    $pdo->exec('INSERT INTO estancias VALUES (1, 1, 1), (2, 1, 2)');
+    $pdo->exec('INSERT INTO estancias (idEstancia, idEmpresa, idAlojamiento) VALUES (1, 1, 1), (2, 1, 2)');
     $pdo->exec('INSERT INTO personal_tarea VALUES (1, 1, 1), (2, 1, 2)');
     return $pdo;
 }
@@ -112,8 +106,8 @@ rechazarEliminacion($pdo, fn() => gestaloEliminarAlojamiento($pdo, 1, 1, 2, $con
 
 foreach (['todos', 'trasladar'] as $modo) {
     $pdo = baseEliminaciones();
-    $pdo->exec("CREATE TRIGGER fallo_inmueble BEFORE UPDATE OF eliminado ON inmuebles
-        WHEN NEW.idInmueble = 1 BEGIN SELECT RAISE(ABORT, 'Fallo despues de actualizar alojamientos'); END");
+    $pdo->exec("CREATE TRIGGER fallo_inmueble BEFORE UPDATE ON inmuebles FOR EACH ROW
+        BEGIN IF NEW.idInmueble = 1 AND NEW.eliminado = 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Fallo despues de actualizar alojamientos'; END IF; END");
     rechazarEliminacion($pdo, fn() => gestaloEliminarInmueble($pdo, 1, 1, $modo, $modo === 'trasladar' ? 2 : null), PDOException::class);
 }
 
@@ -128,7 +122,7 @@ foreach ([
 ] as $datos) {
     $pdo = baseEliminaciones();
     $accion = $datos['tipo'] === 'alojamiento' ? 'alojamiento_eliminar' : 'inmueble_eliminar';
-    $cambios = (int) $pdo->query('SELECT total_changes()')->fetchColumn();
+    $cambios = instantaneaPrueba($pdo);
     $_POST = $datos + ['csrf' => $csrf, 'empresa' => '1'];
     $estado = gestaloLeerDecision($accion, 1, $csrf);
     verificarEliminacion(!gestaloConfirmarProcesamiento($estado, $pdo, $accion, 1, 'Empresa'),
@@ -136,7 +130,7 @@ foreach ([
     $token = $estado['pendiente']['token'];
     $_POST = ['csrf' => $csrf, 'empresa' => '1', 'gestalo_token' => $token, 'gestalo_decision' => 'cancelar'];
     verificarEliminacion(gestaloLeerDecision($accion, 1, $csrf)['cancelada'], 'Cancelar no registra la decision.');
-    verificarEliminacion((int) $pdo->query('SELECT total_changes()')->fetchColumn() === $cambios, 'Preparar o cancelar escribe datos.');
+    verificarEliminacion(instantaneaPrueba($pdo) === $cambios, 'Preparar o cancelar escribe datos.');
 
     $_POST = $datos + ['csrf' => $csrf, 'empresa' => '1'];
     $estado = gestaloLeerDecision($accion, 1, $csrf);
@@ -145,7 +139,7 @@ foreach ([
     $aceptada = gestaloLeerDecision($accion, 1, $csrf);
     verificarEliminacion(gestaloConfirmarProcesamiento($aceptada, $pdo, $accion, 1, 'Empresa')
         && $aceptada['datos'] === $datos, 'Aceptar no recupera la accion y el destino confirmados.');
-    verificarEliminacion((int) $pdo->query('SELECT total_changes()')->fetchColumn() === $cambios, 'Validar aceptacion escribe antes del servicio.');
+    verificarEliminacion(instantaneaPrueba($pdo) === $cambios, 'Validar aceptacion escribe antes del servicio.');
     if ($accion === 'alojamiento_eliminar') {
         $esperados = datosEliminaciones($pdo);
         $esperados['alojamientos'][1]['eliminado'] = 1;

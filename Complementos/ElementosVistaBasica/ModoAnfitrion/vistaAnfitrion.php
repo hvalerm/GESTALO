@@ -16,7 +16,7 @@ try {
     );
     $stmt->execute([(int) $_SESSION['empresa_id']]);
     $modulos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-} catch (PDOException $e) {
+} catch (RuntimeException $e) {
     error_log('No se pudieron cargar los módulos de la empresa: ' . $e->getMessage());
     http_response_code(503);
     exit('No se pudieron cargar los módulos. Inténtalo más tarde.');

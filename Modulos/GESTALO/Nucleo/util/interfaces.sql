@@ -1,0 +1,40 @@
+-- Instalacion unica sobre el esquema GESTALO existente. No crea ni altera tablas.
+-- Requiere la base empresas en el mismo servidor y una cuenta instaladora
+-- con SELECT sobre sus tablas modulos y empresas_modulos.
+-- Las vistas no sustituyen la autorizacion y el filtrado por empresa.
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_empresas AS
+SELECT idEmpresa
+FROM empresas;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_modulos AS
+SELECT em.idEmpresa, em.habilitado, em.licenciaExpira, m.nombreModulo
+FROM empresas.empresas_modulos em
+INNER JOIN empresas.modulos m ON m.idModulo = em.idModulo;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_inmuebles AS
+SELECT idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria,
+       habilitado, esAlojamiento, eliminado, fechaEliminacion
+FROM inmuebles;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_alojamientos AS
+SELECT idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, tipoMoneda,
+       precio, disponible, habilitado, descripcion, eliminado, fechaEliminacion
+FROM alojamientos;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias AS
+SELECT idEstancia, idEmpresa, idAlojamiento, idHuespedTitular, checkIn,
+       checkOut, estado
+FROM estancias;
+
+-- Ejecutar dentro de una transaccion activa antes de validar y escribir.
+DELIMITER $$
+CREATE PROCEDURE sp_gestalo_bloquear_empresa(IN p_idEmpresa INT)
+SQL SECURITY DEFINER
+BEGIN
+    SELECT idEmpresa
+    FROM empresas
+    WHERE idEmpresa = p_idEmpresa
+    FOR UPDATE;
+END$$
+DELIMITER ;

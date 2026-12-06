@@ -66,7 +66,7 @@ verde para acciones realizadas y rojo para cancelaciones; los errores
 permanecen visibles. Las escrituras aceptadas siguen siendo temporales.
 
 Esta carpeta representa la configuracion propia del modulo en la vista previa.
-Inmuebles > Crear valida los campos, guarda en SQLite temporal y redirige al
+Inmuebles > Crear valida los campos, guarda en MySQL temporal y redirige al
 detalle ficticio con acceso para crear un alojamiento. Alojamientos > Crear
 permite seleccionar los inmuebles de prueba y marcar Disponible/Habilitado.
 Incluye una descripcion opcional de hasta 2500 caracteres, validada e incluida

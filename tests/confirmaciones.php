@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/confirmaciones.php';
 require_once __DIR__ . '/../Modulos/GESTALO/Configuracion/util/interacciones.php';
+require_once __DIR__ . '/mysql_prueba.php';
 
 function verificarConfirmacion(bool $condicion, string $mensaje): void
 {
@@ -9,11 +10,8 @@ function verificarConfirmacion(bool $condicion, string $mensaje): void
     }
 }
 
-$pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$pdo->exec('CREATE TABLE empresas (idEmpresa INTEGER PRIMARY KEY)');
+$pdo = crearBaseTemporalVistaPrevia();
 $pdo->exec('INSERT INTO empresas VALUES (1), (2)');
-$pdo->exec('CREATE TABLE inmuebles (idInmueble INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, nombreInmueble TEXT COLLATE NOCASE, direccionInmueble TEXT, zonaHoraria TEXT, habilitado INTEGER DEFAULT 1, eliminado INTEGER DEFAULT 0, esAlojamiento INTEGER NOT NULL DEFAULT 0)');
-$pdo->exec("CREATE TABLE alojamientos (idAlojamiento INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT, disponible INTEGER DEFAULT 1, habilitado INTEGER DEFAULT 1, eliminado INTEGER DEFAULT 0, descripcion TEXT NOT NULL DEFAULT '', tipoMoneda TEXT NOT NULL DEFAULT 'PEN', precio TEXT NOT NULL DEFAULT '0.00')");
 $pdo->exec("INSERT INTO inmuebles (idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado) VALUES (1, 1, 'Casa', 'Calle 1', 'America/Lima', 1, 0), (2, 1, 'Edificio', 'Calle 2', 'America/Lima', 1, 0), (3, 2, 'Otra empresa', 'Calle 3', 'America/Lima', 1, 0)");
 $pdo->exec("INSERT INTO alojamientos (idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado, eliminado) VALUES (1, 1, 1, 'Habitación', 1, 1, 0)");
 $_SERVER['REQUEST_METHOD'] = 'POST';
@@ -30,18 +28,18 @@ $casos = [
     'alojamiento_eliminar' => ['tipo' => 'alojamiento', 'idInmueble' => '1', 'idAlojamiento' => '1'],
 ];
 foreach ($casos as $accion => $datos) {
-    $antes = (int) $pdo->query('SELECT total_changes()')->fetchColumn();
+    $antes = instantaneaPrueba($pdo);
     $_POST = $datos + ['csrf' => $csrf, 'empresa' => '1'];
     $estado = gestaloLeerDecision($accion, 1, $csrf);
     verificarConfirmacion(!gestaloConfirmarProcesamiento($estado, $pdo, $accion, 1, 'Empresa'),
         'La primera solicitud permite ejecutar la acción.');
-    verificarConfirmacion((int) $pdo->query('SELECT total_changes()')->fetchColumn() === $antes,
+    verificarConfirmacion(instantaneaPrueba($pdo) === $antes,
         'Preparar la confirmación escribe en la base de datos.');
     $token = $estado['pendiente']['token'];
     $_POST = ['csrf' => $csrf, 'empresa' => '1', 'gestalo_token' => $token, 'gestalo_decision' => 'cancelar'];
     $cancelada = gestaloLeerDecision($accion, 1, $csrf);
     verificarConfirmacion($cancelada['cancelada'] && !$cancelada['aceptada']
-        && (int) $pdo->query('SELECT total_changes()')->fetchColumn() === $antes,
+        && instantaneaPrueba($pdo) === $antes,
         'Cancelar no conserva la decisión o modifica la base.');
     try {
         gestaloConfirmarProcesamiento($cancelada, $pdo, $accion, 1, 'Empresa');
@@ -64,7 +62,7 @@ foreach ($casos as $accion => $datos) {
     verificarConfirmacion($aceptada['aceptada']
         && gestaloConfirmarProcesamiento($aceptada, $pdo, $accion, 1, 'Empresa'),
         'Aceptar no recupera y vuelve a validar los datos originales.');
-    verificarConfirmacion((int) $pdo->query('SELECT total_changes()')->fetchColumn() === $antes,
+    verificarConfirmacion(instantaneaPrueba($pdo) === $antes,
         'Validar la aceptación ejecuta escrituras antes del servicio de la acción.');
     $_POST = ['csrf' => $csrf, 'empresa' => '1', 'gestalo_token' => $token, 'gestalo_decision' => 'aceptar'];
     $repetida = gestaloLeerDecision($accion, 1, $csrf);
@@ -142,7 +140,7 @@ $datosUnidad = ['nombreInmueble' => 'Unidad', 'direccionInmueble' => 'Calle', 'z
     'esAlojamiento' => '1', 'nombreAlojamiento' => 'Casa completa', 'descripcionAlojamiento' => '<script>prueba</script>',
     'disponibleAlojamiento' => '1', 'empresa' => '1', 'csrf' => $csrf];
 $_POST = $datosUnidad;
-$antes = (int) $pdo->query('SELECT total_changes()')->fetchColumn();
+$antes = instantaneaPrueba($pdo);
 $estado = gestaloLeerDecision('inmueble_crear', 1, $csrf);
 gestaloConfirmarProcesamiento($estado, $pdo, 'inmueble_crear', 1, 'Empresa');
 ob_start();
@@ -151,7 +149,7 @@ $html = ob_get_clean();
 verificarConfirmacion(str_contains($html, 'Es también un alojamiento')
     && str_contains($html, '&lt;script&gt;prueba&lt;/script&gt;')
     && !str_contains($html, '<script>prueba</script>')
-    && (int) $pdo->query('SELECT total_changes()')->fetchColumn() === $antes,
+    && instantaneaPrueba($pdo) === $antes,
     'La confirmacion de la unidad omite sus datos, interpreta HTML o escribe antes de aceptar.');
 $_POST = ['empresa' => '1', 'csrf' => $csrf, 'gestalo_token' => $estado['pendiente']['token'], 'gestalo_decision' => 'cancelar'];
 $cancelada = gestaloLeerDecision('inmueble_crear', 1, $csrf);

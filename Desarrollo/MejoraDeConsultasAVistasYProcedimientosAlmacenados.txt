@@ -24,9 +24,9 @@ El usuario eligio Docker para obtener una instancia aislada MySQL 8.4;
 Docker Desktop esta disponible y la imagen mysql:8.4 se descargo.
 XAMPP contiene MariaDB 10.4, no MySQL 8.4. La descarga directa de MySQL
 no se completo y se elimino el parcial.
-La linea base de tests/consultas.php, tests/confirmaciones.php y
-tests/eliminaciones.php paso con SQLite; aun falta migrarla y validarla
-con MySQL. No se han ejecutado migraciones ni consultas en produccion.
+La linea base anterior de tests/consultas.php, tests/confirmaciones.php y
+tests/eliminaciones.php paso con SQLite antes de la migracion.
+No se han ejecutado migraciones ni consultas en produccion.
 
 2026-12-05: se agregaron al SQL de referencia vistas para empresas,
 inmuebles, alojamientos y estancias, y un procedimiento para bloquear una
@@ -38,13 +38,11 @@ Validacion: el SQL de referencia se instalo en un contenedor MySQL 8.4
 aislado, sin red y con datos ficticios. Una cuenta limitada a las vistas y
 al procedimiento pudo insertar y actualizar mediante vistas y revertir la
 transaccion; no pudo leer directamente la tabla de inmuebles. El contenedor
-se retiro al terminar. Falta integrar el resto de interfaces con la
-aplicacion y migrar la vista previa y sus pruebas a MySQL.
+se retiro al terminar. En ese momento faltaba integrar las demas interfaces.
 
 El calendario consulta checkIn y checkOut mediante vw_gestalo_estancias.
 Se actualizaron ambas copias del modulo, los datos de vista previa y la
-prueba existente, manteniendo el rechazo de fechas incompletas. La vista
-previa sigue usando SQLite provisionalmente. El esquema local de referencia
+prueba existente, manteniendo el rechazo de fechas incompletas. El esquema local de referencia
 Nucleo/util/esquema.sql aun contiene las columnas antiguas y no se cambio:
 la estructura de tablas la gestiona otro agente.
 Validacion del calendario: pruebas de consultas, confirmaciones,
@@ -52,3 +50,30 @@ eliminaciones y menu multiempresa correctas; sintaxis PHP correcta y ambas
 copias de consultas identicas. Tambien se ejecuto la funcion PHP contra
 MySQL 8.4 con usuario limitado a la vista y una estancia ficticia en UTC;
 se verificaron las fechas en America/Lima. El contenedor se elimino.
+
+Migracion completa del CRUD implementado: las dos copias del modulo usan
+las vistas vw_gestalo_empresas, vw_gestalo_modulos, vw_gestalo_inmuebles,
+vw_gestalo_alojamientos y vw_gestalo_estancias; el bloqueo de empresa usa
+sp_gestalo_bloquear_empresa. No quedan referencias SQL directas a estas
+tablas en los PHP del modulo. El SQL oficial y el instalador desplegable
+Nucleo/util/interfaces.sql contienen las mismas vistas y procedimiento.
+La vista previa y las pruebas de GESTALO ahora usan MySQL 8.4 aislado; cada
+solicitud o prueba crea su propia base temporal y la elimina al finalizar.
+Requiere GESTALO_PREVIEW_DB_PORT, GESTALO_PREVIEW_DB_USER y
+GESTALO_PREVIEW_DB_PASS para una instancia exclusiva de pruebas localhost.
+
+Validaciones: consultas, confirmaciones, eliminaciones y menu multiempresa
+pasaron en MySQL 8.4; tambien el flujo HTTP de creacion. tests/crud_mysql.php
+paso con el esquema oficial, una cuenta con permisos solo en vistas y
+procedimiento, y verificacion de bloqueo concurrente y acceso directo
+denegado. Se probo por separado interfaces.sql y se comparo con el SQL de
+referencia. Todos los contenedores de prueba se retiraron. En produccion
+falta que un administrador instale las interfaces y ajuste permisos antes
+de desplegar el modulo; no se modificaron tablas ni bases reales.
+La carga de datos ficticios de inmuebles, alojamientos y estancias tambien
+usa vistas. Se repitieron las pruebas HTTP y de menu tras el cambio y se
+verifico que no quedan bases temporales en el servidor de pruebas.
+El evento preexistente ev_gestalo_purgar_logs del SQL de referencia sigue
+borrando directamente de tablas durante la purga automatica. No se modifico
+porque el usuario solo autorizo cambiar vistas y procedimientos en ese SQL y
+confirmo que desea mantener el evento: la regla aplica a acciones del modulo.

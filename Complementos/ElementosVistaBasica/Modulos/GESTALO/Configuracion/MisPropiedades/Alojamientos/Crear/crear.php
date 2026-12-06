@@ -69,7 +69,7 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                 && (int) ($vistaPreviaInmueble['idEmpresa'] ?? 0) === $idEmpresa
                 && (int) ($vistaPreviaInmueble['idInmueble'] ?? 0) === $idInmueble) {
                 $stmt = $pdo->prepare(
-                    'INSERT INTO inmuebles
+                    'INSERT INTO vw_gestalo_inmuebles
                         (idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado)
                      VALUES (?, ?, ?, ?, ?, ?, ?)'
                 );

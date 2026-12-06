@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/consultas.php';
+require_once __DIR__ . '/mysql_prueba.php';
 
 function comprobar(bool $condicion, string $mensaje): void
 {
@@ -8,15 +9,8 @@ function comprobar(bool $condicion, string $mensaje): void
     }
 }
 
-$pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$pdo->exec('CREATE TABLE empresas (idEmpresa INTEGER PRIMARY KEY)');
+$pdo = crearBaseTemporalVistaPrevia();
 $pdo->exec('INSERT INTO empresas VALUES (1), (2)');
-$pdo->exec('CREATE TABLE inmuebles (idInmueble INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, nombreInmueble TEXT COLLATE NOCASE, direccionInmueble TEXT, zonaHoraria TEXT, habilitado INTEGER DEFAULT 1, eliminado INTEGER DEFAULT 0, esAlojamiento INTEGER NOT NULL DEFAULT 0)');
-$pdo->exec("CREATE TABLE alojamientos (idAlojamiento INTEGER PRIMARY KEY AUTOINCREMENT, idEmpresa INTEGER, idInmueble INTEGER, nombreAlojamiento TEXT, disponible INTEGER, habilitado INTEGER, eliminado INTEGER DEFAULT 0, descripcion TEXT NOT NULL DEFAULT '', tipoMoneda TEXT NOT NULL DEFAULT 'PEN', precio TEXT NOT NULL DEFAULT '0.00')");
-$pdo->exec('CREATE TABLE estancias (idEstancia INTEGER, idEmpresa INTEGER, idAlojamiento INTEGER, estado TEXT, checkIn TEXT, checkOut TEXT)');
-$pdo->exec('CREATE VIEW vw_gestalo_estancias AS SELECT idEstancia, idEmpresa, idAlojamiento, estado, checkIn, checkOut FROM estancias');
-$pdo->exec('CREATE TABLE modulos (idModulo INTEGER, nombreModulo TEXT)');
-$pdo->exec('CREATE TABLE empresas_modulos (idEmpresa INTEGER, idModulo INTEGER, habilitado INTEGER, licenciaExpira TEXT)');
 $pdo->exec("INSERT INTO inmuebles (idInmueble, idEmpresa, nombreInmueble, zonaHoraria, habilitado, eliminado) VALUES
     (1, 1, 'Casa A', 'America/Lima', 1, 0), (2, 1, 'Casa deshabilitada', 'America/Lima', 0, 0),
     (3, 2, 'Otra empresa', 'America/Lima', 1, 0)");
@@ -74,12 +68,12 @@ comprobar($stmt->fetch(PDO::FETCH_ASSOC) === [
     'habilitado' => 0,
     'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => $descripcionAlojamiento,
 ], 'No guarda el alojamiento con su inmueble, empresa, casillas o descripcion de 2500 caracteres.');
-$cambios = (int) $pdo->query('SELECT total_changes()')->fetchColumn();
+$cambios = instantaneaPrueba($pdo);
 try {
     gestaloCrearAlojamiento($pdo, 1, $idInmueble, 'Descripcion invalida', true, true, $descripcionAlojamiento . 'á', 'PEN', '120.00');
     throw new RuntimeException('Acepta una descripcion de mas de 2500 caracteres.');
 } catch (InvalidArgumentException $e) {
-    comprobar((int) $pdo->query('SELECT total_changes()')->fetchColumn() === $cambios && !$pdo->inTransaction(),
+    comprobar(instantaneaPrueba($pdo) === $cambios && !$pdo->inTransaction(),
         'La descripcion invalida escribe datos o deja abierta la transaccion.');
 }
 comprobar(count(gestaloListarInmueblesNoEliminados($pdo, 1)) === 4,
@@ -365,8 +359,8 @@ try {
     comprobar($concurrente === gestaloDatosEdicionInmueble($pdo, 1, $unidad),
         'El rechazo por concurrencia modifica la unidad.');
 }
-$pdo->exec("CREATE TRIGGER fallar_edicion BEFORE UPDATE ON alojamientos
-    WHEN NEW.nombreAlojamiento = 'Falla edicion' BEGIN SELECT RAISE(ABORT, 'Fallo de edicion'); END");
+$pdo->exec("CREATE TRIGGER fallar_edicion BEFORE UPDATE ON alojamientos FOR EACH ROW
+    BEGIN IF NEW.nombreAlojamiento = 'Falla edicion' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Fallo de edicion'; END IF; END");
 try {
     gestaloActualizarInmueble($pdo, 1, $unidad, 'No guardar tampoco', 'Calle', 'America/Lima',
         array_replace($edicion, ['nombre' => 'Falla edicion']), $concurrente);
@@ -385,8 +379,8 @@ try {
     comprobar((int) $pdo->query('SELECT COUNT(*) FROM inmuebles')->fetchColumn() === $antesInmuebles,
         'La descripcion invalida crea un inmueble.');
 }
-$pdo->exec("CREATE TRIGGER fallar_unidad BEFORE INSERT ON alojamientos
-    WHEN NEW.nombreAlojamiento = 'Falla unidad' BEGIN SELECT RAISE(ABORT, 'Fallo de prueba'); END");
+$pdo->exec("CREATE TRIGGER fallar_unidad BEFORE INSERT ON alojamientos FOR EACH ROW
+    BEGIN IF NEW.nombreAlojamiento = 'Falla unidad' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Fallo de prueba'; END IF; END");
 try {
     gestaloCrearInmueble($pdo, 1, 'Unidad con fallo', 'Calle', 'America/Lima', true, [
         'nombre' => 'Falla unidad', 'tipoMoneda' => 'PEN', 'precio' => '120.00', 'descripcion' => '', 'disponible' => true, 'habilitado' => true,
@@ -399,12 +393,12 @@ try {
         'Un fallo del alojamiento deja creado el inmueble o una transaccion abierta.');
 }
 foreach (['-0.01', '1.001', '100000000000', '1e2', '', 'NaN'] as $precioInvalido) {
-    $cambios = (int) $pdo->query('SELECT total_changes()')->fetchColumn();
+    $cambios = instantaneaPrueba($pdo);
     try {
         gestaloCrearAlojamiento($pdo, 1, $normal, 'No guardar tarifa', true, true, '', 'PEN', $precioInvalido);
         throw new RuntimeException('Acepta un precio invalido: ' . $precioInvalido);
     } catch (InvalidArgumentException $e) {
-        comprobar(!$pdo->inTransaction() && (int) $pdo->query('SELECT total_changes()')->fetchColumn() === $cambios,
+        comprobar(!$pdo->inTransaction() && instantaneaPrueba($pdo) === $cambios,
             'El precio invalido modifica datos.');
     }
 }

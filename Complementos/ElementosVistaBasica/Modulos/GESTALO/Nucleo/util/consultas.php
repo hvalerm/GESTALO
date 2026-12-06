@@ -6,10 +6,9 @@ const GESTALO_ICONO_INMUEBLE = 'M2 11 12 3l10 8-1.3 1.6L20 12v9h-6v-6h-4v6H4v-9l
 function gestaloModuloHabilitado(PDO $pdo, int $idEmpresa): bool
 {
     $stmt = $pdo->prepare(
-        'SELECT m.nombreModulo
-         FROM empresas_modulos em
-         INNER JOIN modulos m ON m.idModulo = em.idModulo
-         WHERE em.idEmpresa = ? AND em.habilitado = 1 AND DATE(em.licenciaExpira) >= CURRENT_DATE'
+        'SELECT nombreModulo
+         FROM vw_gestalo_modulos
+         WHERE idEmpresa = ? AND habilitado = 1 AND DATE(licenciaExpira) >= CURRENT_DATE'
     );
     $stmt->execute([$idEmpresa]);
     return in_array('GESTALO', $stmt->fetchAll(PDO::FETCH_COLUMN), true);
@@ -36,7 +35,7 @@ function gestaloComprobarNombreInmueble(PDO $pdo, int $idEmpresa, string $nombre
 {
     // Para escribir, el llamador bloquea primero la empresa dentro de su transaccion.
     $bloqueo = $pdo->inTransaction() && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
-    $sql = 'SELECT 1 FROM inmuebles WHERE idEmpresa = ? AND nombreInmueble = ?';
+    $sql = 'SELECT 1 FROM vw_gestalo_inmuebles WHERE idEmpresa = ? AND nombreInmueble = ?';
     $parametros = [$idEmpresa, $nombre];
     if ($idExcluir !== null) {
         $sql .= ' AND idInmueble <> ?';
@@ -46,6 +45,17 @@ function gestaloComprobarNombreInmueble(PDO $pdo, int $idEmpresa, string $nombre
     $stmt->execute($parametros);
     if ($stmt->fetchColumn() !== false) {
         throw new DomainException('Ese nombre de inmueble ya está en uso. Ingresa otro.');
+    }
+}
+
+function gestaloBloquearEmpresa(PDO $pdo, int $idEmpresa): void
+{
+    $stmt = $pdo->prepare('CALL sp_gestalo_bloquear_empresa(?)');
+    $stmt->execute([$idEmpresa]);
+    $existe = $stmt->fetchColumn() !== false;
+    $stmt->closeCursor();
+    if (!$existe) {
+        throw new DomainException('La empresa no está inicializada en GESTALO. Contacta al administrador.');
     }
 }
 
@@ -65,17 +75,12 @@ function gestaloCrearInmueble(
     }
     $pdo->beginTransaction();
     try {
-        $bloqueoEmpresa = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
-        $stmt = $pdo->prepare('SELECT idEmpresa FROM empresas WHERE idEmpresa = ?' . $bloqueoEmpresa);
-        $stmt->execute([$idEmpresa]);
-        if ($stmt->fetchColumn() === false) {
-            throw new DomainException('La empresa no está inicializada en GESTALO. Contacta al administrador.');
-        }
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
 
         gestaloComprobarNombreInmueble($pdo, $idEmpresa, $nombre);
 
         $stmt = $pdo->prepare(
-            'INSERT INTO inmuebles (idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, esAlojamiento)
+            'INSERT INTO vw_gestalo_inmuebles (idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, esAlojamiento)
              VALUES (?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([$idEmpresa, $nombre, $direccion, $zonaHoraria, $habilitado ? 1 : 0, $alojamiento !== null ? 1 : 0]);
@@ -103,7 +108,7 @@ function gestaloDatosEdicionInmueble(PDO $pdo, int $idEmpresa, int $idInmueble, 
     }
     $alojamiento = null;
     if ((int) $inmueble['esAlojamiento'] === 1) {
-        $stmt = $pdo->prepare('SELECT idAlojamiento FROM alojamientos
+        $stmt = $pdo->prepare('SELECT idAlojamiento FROM vw_gestalo_alojamientos
             WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0 ORDER BY idAlojamiento'
             . ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : ''));
         $stmt->execute([$idEmpresa, $idInmueble]);
@@ -132,12 +137,7 @@ function gestaloActualizarInmueble(
     }
     $pdo->beginTransaction();
     try {
-        $bloqueo = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
-        $stmt = $pdo->prepare('SELECT idEmpresa FROM empresas WHERE idEmpresa = ?' . $bloqueo);
-        $stmt->execute([$idEmpresa]);
-        if ($stmt->fetchColumn() === false) {
-            throw new DomainException('La empresa no está inicializada en GESTALO. Contacta al administrador.');
-        }
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
         $actuales = gestaloDatosEdicionInmueble($pdo, $idEmpresa, $idInmueble, true);
         if ($confirmados !== null && $actuales !== $confirmados) {
             throw new DomainException('Los datos cambiaron desde la confirmación. Revisa y solicita nuevamente el guardado.');
@@ -147,12 +147,12 @@ function gestaloActualizarInmueble(
         }
         gestaloComprobarNombreInmueble($pdo, $idEmpresa, $nombre, $idInmueble);
         $stmt = $pdo->prepare(
-            'UPDATE inmuebles SET nombreInmueble = ?, direccionInmueble = ?, zonaHoraria = ?
+            'UPDATE vw_gestalo_inmuebles SET nombreInmueble = ?, direccionInmueble = ?, zonaHoraria = ?
              WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0'
         );
         $stmt->execute([$nombre, $direccion, $zonaHoraria, $idEmpresa, $idInmueble]);
         if ($alojamiento !== null) {
-            $stmt = $pdo->prepare('UPDATE alojamientos
+            $stmt = $pdo->prepare('UPDATE vw_gestalo_alojamientos
                 SET nombreAlojamiento = ?, descripcion = ?, disponible = ?, habilitado = ?, tipoMoneda = ?, precio = ?
                 WHERE idEmpresa = ? AND idInmueble = ? AND idAlojamiento = ? AND eliminado = 0');
             $stmt->execute([$alojamiento['nombre'], $alojamiento['descripcion'], $alojamiento['disponible'] ? 1 : 0,
@@ -178,7 +178,7 @@ function gestaloListarInmuebles(PDO $pdo, int $idEmpresa, string $nombre = '', s
     }
 
     $sql = 'SELECT idInmueble, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado
-            FROM inmuebles
+            FROM vw_gestalo_inmuebles
             WHERE idEmpresa = ? AND eliminado = 0';
     $parametros = [$idEmpresa];
     foreach ([
@@ -202,7 +202,7 @@ function gestaloBuscarInmueble(PDO $pdo, int $idEmpresa, int $idInmueble, bool $
 {
     $stmt = $pdo->prepare(
         'SELECT idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, esAlojamiento, eliminado
-         FROM inmuebles WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0'
+         FROM vw_gestalo_inmuebles WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0'
         . ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '')
     );
     $stmt->execute([$idEmpresa, $idInmueble]);
@@ -217,7 +217,7 @@ function gestaloCambiarHabilitadoInmueble(PDO $pdo, int $idEmpresa, int $idInmue
     }
 
     $stmt = $pdo->prepare(
-        'UPDATE inmuebles SET habilitado = ?
+        'UPDATE vw_gestalo_inmuebles SET habilitado = ?
          WHERE idEmpresa = ? AND idInmueble = ? AND eliminado = 0 AND habilitado <> ?'
     );
     $estado = $habilitado ? 1 : 0;
@@ -238,7 +238,7 @@ function gestaloListarInmueblesNoEliminados(PDO $pdo, int $idEmpresa): array
 
     $stmt = $pdo->prepare(
         'SELECT idInmueble, nombreInmueble, habilitado, esAlojamiento
-         FROM inmuebles
+         FROM vw_gestalo_inmuebles
          WHERE idEmpresa = ? AND eliminado = 0
          ORDER BY nombreInmueble, idInmueble'
     );
@@ -318,7 +318,7 @@ function gestaloInsertarAlojamiento(
         throw new LogicException('La inserción de un alojamiento requiere una transacción.');
     }
     $stmt = $pdo->prepare(
-        'INSERT INTO alojamientos (idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado, descripcion, tipoMoneda, precio)
+        'INSERT INTO vw_gestalo_alojamientos (idEmpresa, idInmueble, nombreAlojamiento, disponible, habilitado, descripcion, tipoMoneda, precio)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     );
     $stmt->execute([$idEmpresa, $idInmueble, $nombre, $disponible ? 1 : 0, $habilitado ? 1 : 0, $descripcion, $tipoMoneda, $precio]);
@@ -342,12 +342,7 @@ function gestaloCrearAlojamiento(
     $precio = gestaloValidarPrecio($precio);
     $pdo->beginTransaction();
     try {
-        $bloqueo = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
-        $stmt = $pdo->prepare('SELECT idEmpresa FROM empresas WHERE idEmpresa = ?' . $bloqueo);
-        $stmt->execute([$idEmpresa]);
-        if ($stmt->fetchColumn() === false) {
-            throw new DomainException('La empresa no está inicializada en GESTALO. Contacta al administrador.');
-        }
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
 
         gestaloComprobarAsignacionAlojamiento($pdo, $idEmpresa, $idInmueble);
         $idAlojamiento = gestaloInsertarAlojamiento($pdo, $idEmpresa, $idInmueble, $nombre, $disponible, $habilitado, $descripcion, $tipoMoneda, $precio);
@@ -367,8 +362,8 @@ function gestaloBuscarDatosAlojamiento(PDO $pdo, int $idEmpresa, int $idAlojamie
         'SELECT a.idAlojamiento, a.idEmpresa, a.idInmueble, a.nombreAlojamiento,
                 a.disponible, a.habilitado, a.descripcion, a.tipoMoneda, a.precio, a.eliminado, i.nombreInmueble,
                 i.esAlojamiento AS inmuebleEsAlojamiento
-         FROM alojamientos a
-         INNER JOIN inmuebles i ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
+         FROM vw_gestalo_alojamientos a
+         INNER JOIN vw_gestalo_inmuebles i ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
          WHERE a.idEmpresa = ? AND a.idAlojamiento = ? AND a.eliminado = 0 AND i.eliminado = 0'
         . ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '')
     );
@@ -397,15 +392,10 @@ function gestaloActualizarAlojamiento(
     }
     $pdo->beginTransaction();
     try {
-        $bloqueo = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
-        $stmt = $pdo->prepare('SELECT idEmpresa FROM empresas WHERE idEmpresa = ?' . $bloqueo);
-        $stmt->execute([$idEmpresa]);
-        if ($stmt->fetchColumn() === false) {
-            throw new DomainException('La empresa no está inicializada en GESTALO. Contacta al administrador.');
-        }
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
         gestaloComprobarAsignacionAlojamiento($pdo, $idEmpresa, $idInmueble, $idAlojamiento);
         $stmt = $pdo->prepare(
-            'UPDATE alojamientos SET idInmueble = ?, nombreAlojamiento = ?, disponible = ?, habilitado = ?,
+            'UPDATE vw_gestalo_alojamientos SET idInmueble = ?, nombreAlojamiento = ?, disponible = ?, habilitado = ?,
                 descripcion = COALESCE(?, descripcion), tipoMoneda = COALESCE(?, tipoMoneda), precio = COALESCE(?, precio)
              WHERE idEmpresa = ? AND idAlojamiento = ? AND eliminado = 0'
         );
@@ -430,8 +420,8 @@ function gestaloListarEstadosAlojamientos(
 
     $sql = 'SELECT a.idAlojamiento, a.idInmueble, a.nombreAlojamiento, a.disponible, a.habilitado, a.descripcion, a.tipoMoneda, a.precio, a.eliminado,
                    i.nombreInmueble
-            FROM alojamientos a
-            INNER JOIN inmuebles i ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
+            FROM vw_gestalo_alojamientos a
+            INNER JOIN vw_gestalo_inmuebles i ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
             WHERE a.idEmpresa = ? AND a.eliminado = 0 AND i.eliminado = 0';
     $parametros = [$idEmpresa];
     if ($idInmueble !== null) {
@@ -456,12 +446,12 @@ function gestaloCambiarHabilitadoAlojamiento(PDO $pdo, int $idEmpresa, int $idAl
     }
     $estado = $habilitado ? 1 : 0;
     $stmt = $pdo->prepare(
-        'UPDATE alojamientos SET habilitado = ?
+        'UPDATE vw_gestalo_alojamientos SET habilitado = ?
          WHERE idEmpresa = ? AND idAlojamiento = ? AND eliminado = 0 AND habilitado <> ?'
     );
     $stmt->execute([$estado, $idEmpresa, $idAlojamiento, $estado]);
     if ($stmt->rowCount() === 0) {
-        $stmt = $pdo->prepare('SELECT 1 FROM alojamientos WHERE idEmpresa = ? AND idAlojamiento = ? AND eliminado = 0');
+        $stmt = $pdo->prepare('SELECT 1 FROM vw_gestalo_alojamientos WHERE idEmpresa = ? AND idAlojamiento = ? AND eliminado = 0');
         $stmt->execute([$idEmpresa, $idAlojamiento]);
         if ($stmt->fetchColumn() === false) {
             throw new DomainException('El alojamiento no existe, fue eliminado o no pertenece a esta empresa.');
@@ -474,8 +464,8 @@ function gestaloListarAlojamientos(PDO $pdo, int $idEmpresa): array
     $stmt = $pdo->prepare(
         'SELECT i.idInmueble, i.nombreInmueble, a.idAlojamiento,
                 a.nombreAlojamiento, a.disponible
-         FROM inmuebles i
-         INNER JOIN alojamientos a
+         FROM vw_gestalo_inmuebles i
+         INNER JOIN vw_gestalo_alojamientos a
              ON a.idEmpresa = i.idEmpresa AND a.idInmueble = i.idInmueble
          WHERE i.idEmpresa = ? AND i.habilitado = 1 AND i.eliminado = 0
              AND a.habilitado = 1 AND a.eliminado = 0
@@ -521,8 +511,8 @@ function gestaloBuscarAlojamiento(PDO $pdo, int $idEmpresa, int $idAlojamiento):
     $stmt = $pdo->prepare(
         'SELECT a.idAlojamiento, a.nombreAlojamiento, a.disponible,
                 i.nombreInmueble, i.zonaHoraria
-         FROM alojamientos a
-         INNER JOIN inmuebles i
+         FROM vw_gestalo_alojamientos a
+         INNER JOIN vw_gestalo_inmuebles i
              ON i.idEmpresa = a.idEmpresa AND i.idInmueble = a.idInmueble
          WHERE a.idEmpresa = ? AND a.idAlojamiento = ?
              AND a.habilitado = 1 AND a.eliminado = 0

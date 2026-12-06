@@ -53,6 +53,9 @@ Configurar en el proceso PHP (en Render: Environment):
 
 No se leen archivos .env automaticamente. DB_SSL_CA ya no se utiliza.
 La vista ficticia configura DB_NAME_MODULO=vista_previa solo en su proceso.
+Tambien requiere GESTALO_PREVIEW_DB_PORT, GESTALO_PREVIEW_DB_USER y
+GESTALO_PREVIEW_DB_PASS para un MySQL 8.4 exclusivo de pruebas en localhost;
+crea y elimina bases temporales. No utilizar credenciales de produccion.
 En PowerShell se asignan con $env:NOMBRE_VARIABLE = 'valor' antes de iniciar
 el servidor. El proceso Apache hereda esas variables. No guardes comandos
 con contrasenas en scripts compartidos ni en archivos versionados.

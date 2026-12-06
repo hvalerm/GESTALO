@@ -44,7 +44,7 @@ function gestaloLeerDecision(string $accion, int $idEmpresa, string $csrf): arra
 
 function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, string $nombreEmpresa): array
 {
-    $stmt = $pdo->prepare('SELECT idEmpresa FROM empresas WHERE idEmpresa = ?');
+    $stmt = $pdo->prepare('SELECT idEmpresa FROM vw_gestalo_empresas WHERE idEmpresa = ?');
     $stmt->execute([$idEmpresa]);
     if ($stmt->fetchColumn() === false) {
         throw new DomainException('La empresa no está inicializada en GESTALO. Contacta al administrador.');
