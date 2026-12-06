@@ -62,27 +62,6 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
     } else {
         try {
             $pdo = getGestaloPDO();
-            $vistaPreviaInmueble = $_SESSION['gestalo_inmueble_preview'] ?? null;
-            if (defined('GESTALO_VISTA_PREVIA') && GESTALO_VISTA_PREVIA
-                && gestaloBuscarInmueble($pdo, $idEmpresa, $idInmueble) === null
-                && is_array($vistaPreviaInmueble)
-                && (int) ($vistaPreviaInmueble['idEmpresa'] ?? 0) === $idEmpresa
-                && (int) ($vistaPreviaInmueble['idInmueble'] ?? 0) === $idInmueble) {
-                $stmt = $pdo->prepare(
-                    'INSERT INTO vw_gestalo_inmuebles
-                        (idInmueble, idEmpresa, nombreInmueble, direccionInmueble, zonaHoraria, habilitado, eliminado)
-                     VALUES (?, ?, ?, ?, ?, ?, ?)'
-                );
-                $stmt->execute([
-                    $idInmueble,
-                    $idEmpresa,
-                    $vistaPreviaInmueble['nombreInmueble'],
-                    $vistaPreviaInmueble['direccionInmueble'],
-                    $vistaPreviaInmueble['zonaHoraria'],
-                    $vistaPreviaInmueble['habilitado'],
-                    $vistaPreviaInmueble['eliminado'],
-                ]);
-            }
             if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'alojamiento_crear', $idEmpresa, $empresa['nombre_empresa'])) {
                 gestaloCrearAlojamiento($pdo, $idEmpresa, $idInmueble, $nombre, $disponible, $habilitado, $descripcion, $tipoMoneda, $precio);
                 $nombre = trim($nombre);
@@ -97,17 +76,13 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                     'disponible' => $disponible,
                     'habilitado' => $habilitado,
                 ];
-                if (defined('GESTALO_VISTA_PREVIA') && GESTALO_VISTA_PREVIA) {
-                    $exito = 'Alojamiento de prueba creado. La vista previa utiliza datos temporales que no se conservan al terminar la solicitud.';
-                } else {
-                    $_SESSION['gestalo_alojamiento_creado_aviso'][$idEmpresa] = $idInmueble;
-                    $parametros = ['empresa' => $idEmpresa, 'idInmueble' => $idInmueble];
-                    if (($_GET['embed'] ?? null) === '1') {
-                        $parametros['embed'] = '1';
-                    }
-                    header('Location: crear.php?' . http_build_query($parametros), true, 303);
-                    exit;
+                $_SESSION['gestalo_alojamiento_creado_aviso'][$idEmpresa] = $idInmueble;
+                $parametros = ['empresa' => $idEmpresa, 'idInmueble' => $idInmueble];
+                if (($_GET['embed'] ?? null) === '1') {
+                    $parametros['embed'] = '1';
                 }
+                header('Location: crear.php?' . http_build_query($parametros), true, 303);
+                exit;
             }
         } catch (InvalidArgumentException | DomainException $e) {
             http_response_code(422);
@@ -124,27 +99,6 @@ $inmuebles = [];
 $errorInmuebles = '';
 try {
     $inmuebles = gestaloListarInmueblesNoEliminados(getGestaloPDO(), $idEmpresa);
-    $vistaPreviaInmueble = $_SESSION['gestalo_inmueble_preview'] ?? null;
-    if (defined('GESTALO_VISTA_PREVIA') && GESTALO_VISTA_PREVIA
-        && is_array($vistaPreviaInmueble)
-        && (int) ($vistaPreviaInmueble['idEmpresa'] ?? 0) === $idEmpresa
-        && (int) ($vistaPreviaInmueble['eliminado'] ?? 1) === 0) {
-        $existeEnLista = false;
-        foreach ($inmuebles as $inmuebleLista) {
-            if ((int) $inmuebleLista['idInmueble'] === (int) $vistaPreviaInmueble['idInmueble']) {
-                $existeEnLista = true;
-                break;
-            }
-        }
-        if (!$existeEnLista) {
-            $inmuebles[] = [
-                'idInmueble' => $vistaPreviaInmueble['idInmueble'],
-                'nombreInmueble' => $vistaPreviaInmueble['nombreInmueble'],
-                'habilitado' => $vistaPreviaInmueble['habilitado'],
-                'esAlojamiento' => $vistaPreviaInmueble['esAlojamiento'] ?? 0,
-            ];
-        }
-    }
     foreach ($inmuebles as $inmuebleLista) {
         if ((int) $inmuebleLista['idInmueble'] === $idInmueble && (int) $inmuebleLista['esAlojamiento'] === 1) {
             http_response_code(409);
@@ -253,9 +207,6 @@ if ($error !== '' || $errorInmuebles !== '') {
     <?php endif; ?>
     <?php if ($alojamientoCreado): ?>
         <p class="aviso exito" role="status">Alojamiento creado: <strong><?= $h($nombre) ?></strong>. Selecciona Nuevo alojamiento para crear otro.</p>
-        <?php if (defined('GESTALO_VISTA_PREVIA') && GESTALO_VISTA_PREVIA): ?>
-            <p>Vista previa: estos datos son temporales y no representan un alojamiento guardado permanentemente.</p>
-        <?php endif; ?>
     <?php endif; ?>
     <?php if ($error !== ''): ?>
         <p class="aviso error" role="alert"><?= $h($error) ?></p>

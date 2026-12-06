@@ -92,25 +92,13 @@ try {
                                 gestaloActualizarAlojamiento($pdo, $idEmpresa, $idAlojamiento, $idInmueble, $nombre, $disponible, $habilitado, $descripcion, $tipoMoneda, $precio);
                             }
                             $mensaje = $confirmacion['sinCambios'] ? 'No hay cambios que guardar.' : 'Los datos del alojamiento se guardaron correctamente.';
-                            if (defined('GESTALO_VISTA_PREVIA') && GESTALO_VISTA_PREVIA) {
-                                $alojamiento = gestaloBuscarDatosAlojamiento($pdo, $idEmpresa, $idAlojamiento);
-                                if ($alojamiento === null) {
-                                    throw new RuntimeException('El alojamiento guardado ya no está disponible.');
-                                }
-                                $nombre = $alojamiento['nombreAlojamiento'];
-                                $descripcion = $alojamiento['descripcion'];
-                                $tipoMoneda = $alojamiento['tipoMoneda'];
-                                $precio = $alojamiento['precio'];
-                                $mensaje .= ' Vista previa: el cambio es temporal y no se conserva al recargar.';
-                            } else {
-                                $_SESSION['gestalo_alojamiento_actualizado'][$idEmpresa] = $mensaje;
-                                $parametros = ['empresa' => $idEmpresa, 'idAlojamiento' => $idAlojamiento];
-                                if (($_GET['embed'] ?? null) === '1') {
-                                    $parametros['embed'] = '1';
-                                }
-                                header('Location: actualizar.php?' . http_build_query($parametros), true, 303);
-                                exit;
+                            $_SESSION['gestalo_alojamiento_actualizado'][$idEmpresa] = $mensaje;
+                            $parametros = ['empresa' => $idEmpresa, 'idAlojamiento' => $idAlojamiento];
+                            if (($_GET['embed'] ?? null) === '1') {
+                                $parametros['embed'] = '1';
                             }
+                            header('Location: actualizar.php?' . http_build_query($parametros), true, 303);
+                            exit;
                         }
                     } catch (InvalidArgumentException $e) {
                         http_response_code(422);

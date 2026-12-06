@@ -1,4 +1,6 @@
 Resumen de sesion - Inmuebles y Alojamientos
+Nota: este documento es historico. La copia ficticia y sus pruebas de
+interfaz fueron retiradas; las instrucciones de vista previa ya no aplican.
 Fecha: 2026-12-05
 Submenu: Configuracion > Mis propiedades (Inmuebles y Alojamientos)
 
@@ -89,3 +91,7 @@ Pendientes / advertencias para la proxima sesion
 - Al iniciar una nueva sesion: preguntar submenu a desarrollar y nombre del
   archivo de resumen en Desarrollo/ (ver Desarrollo/README.txt), y
   actualizarlo tras cada accion.
+- AGENTS.md (raiz) fue ampliado en esta sesion: ahora ordena a todo agente
+  seguir ese flujo de inicio, leer los README del area a tocar y respetar
+  la organizacion por accesos y la doble copia sincronizada, ademas de las
+  reglas de acceso a datos (CRUD solo por vistas/procedimientos).

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/eliminaciones.php';
+require_once __DIR__ . '/../Modulos/GESTALO/Nucleo/util/plataformas.php';
 
 $puerto = filter_var(getenv('GESTALO_TEST_MYSQL_PORT'), FILTER_VALIDATE_INT, [
     'options' => ['min_range' => 1, 'max_range' => 65535],
@@ -33,6 +34,9 @@ foreach ([
     'DELETE FROM alojamientos WHERE idEmpresa = 1',
     'SELECT * FROM empresas',
     'UPDATE empresas SET idEmpresa = 1 WHERE idEmpresa = 1',
+    'SELECT * FROM plataformas',
+    'SELECT * FROM empresas_plataformas',
+    'UPDATE empresas_plataformas SET habilitado = 0 WHERE idEmpresa = 1',
 ] as $sql) {
     try {
         $pdo->exec($sql);
@@ -42,6 +46,16 @@ foreach ([
     }
 }
 verificarCrudMysql(gestaloModuloHabilitado($pdo, 1), 'No consulta la habilitacion mediante la vista.');
+$catalogo = gestaloListarPlataformas($pdo, 1);
+verificarCrudMysql(count($catalogo) >= 2, 'Faltan plataformas para la prueba.');
+$elegidas = [(string) $catalogo[0]['idPlataforma'], (string) $catalogo[1]['idPlataforma']];
+gestaloGuardarPlataformas($pdo, 1, $elegidas, $catalogo);
+$guardadas = gestaloListarPlataformas($pdo, 1);
+verificarCrudMysql($guardadas[0]['habilitado'] === 1 && $guardadas[1]['habilitado'] === 1,
+    'No guarda plataformas mediante las vistas y procedimientos.');
+gestaloGuardarPlataformas($pdo, 1, [], $guardadas);
+verificarCrudMysql(gestaloListarPlataformas($pdo, 1)[0]['habilitado'] === 0,
+    'No desmarca plataformas con la cuenta limitada.');
 
 $origen = gestaloCrearInmueble($pdo, 1, 'Casa prueba', 'Calle 1', 'America/Lima');
 $destino = gestaloCrearInmueble($pdo, 1, 'Casa destino', 'Calle 2', 'America/Lima');

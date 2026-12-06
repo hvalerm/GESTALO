@@ -1,0 +1,35 @@
+Objetivo: desarrollar Configuracion > Plataformas > Elegir.
+Fecha: 2026-12-06.
+
+La empresa elige varias plataformas existentes y puede marcarlas o
+desmarcarlas posteriormente. No se crean plataformas globales.
+El usuario autorizo volver a leer la estructura del SQL de referencia.
+No se modificaran tablas; el CRUD usara vistas o procedimientos y se
+mantendra el evento de purga existente.
+
+Revision: el SQL de referencia tiene un catalogo global de plataformas y
+empresas_plataformas con habilitado por empresa. Se conservaran las filas
+al desmarcar, estableciendo habilitado=0; se insertaran solo las elegidas
+por primera vez. El menu aun no contiene Plataformas. La vista previa
+antigua fue retirada y no se restaurara.
+
+Estado: implementando vistas, seleccion transaccional y confirmacion previa.
+Se agregaron dos vistas al instalador y al SQL de referencia, ademas de
+un procedimiento para bloquear el catalogo durante la comprobacion final.
+El menu apunta a Elegir; el guardado valida empresa, seleccion, CSRF y
+datos confirmados, y conserva las filas deshabilitadas.
+Las pruebas de plataformas, confirmaciones, consultas y eliminaciones
+pasaron con MySQL 8.4 temporal; tambien paso la sintaxis PHP. El SQL de
+referencia se instalo en MySQL aislado: la cuenta limitada guardo y desmarco
+mediante vistas/procedimientos y se le denego el acceso directo a tablas.
+Se probo por HTTP una sesion y empresas ficticias: eleccion, cancelacion,
+confirmacion, persistencia, embed y rechazo de otra empresa. Se retiraron
+el contenedor, la sesion ficticia y el servidor. No se escribio en bases reales.
+El instalador interfaces.sql tambien se probo por separado con el esquema
+oficial y una cuenta limitada; pasaron las pruebas ampliadas de plataformas.
+
+Pendiente de despliegue: el administrador debe instalar las dos vistas y el
+procedimiento nuevos en GESTALO, y conceder SELECT en vw_gestalo_plataformas,
+SELECT/INSERT/UPDATE en vw_gestalo_empresas_plataformas y EXECUTE en
+sp_gestalo_bloquear_plataformas. No repetir el instalador completo si las
+interfaces anteriores ya existen. El evento de purga no se modifico.

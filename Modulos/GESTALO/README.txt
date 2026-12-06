@@ -18,14 +18,15 @@ GESTALO conserva el contrato de modulo integrable:
           Crear/ Habilitar/ Actualizar/ Eliminar/
         Alojamientos/
           Crear/ Habilitar/ Actualizar/ Eliminar/
+      Plataformas/Elegir/elegir.php
       util/interacciones.php
       util/tarifa.php
     img/SIM.png
 
 Nucleo contiene la logica y las utilidades propias. Configuracion contiene
 las paginas y recursos propios de ajustes, organizados por los submenus
-MisPropiedades/Inmuebles y MisPropiedades/Alojamientos. Cada acceso del menu
-es una carpeta (Crear, Habilitar, Actualizar, Eliminar) con su pagina
+MisPropiedades/Inmuebles, MisPropiedades/Alojamientos y Plataformas.
+Cada acceso del menu es una carpeta con su pagina
 principal del mismo nombre en minusculas y los archivos que solo usa ese
 acceso, como las fichas detalle.php. Configuracion/util contiene
 los recursos compartidos internos; los elementos aun sin pagina deben
@@ -39,9 +40,8 @@ existente, retirar las paginas antiguas de su raiz y recargar el menu; no se
 incluyen accesos de compatibilidad para enlaces antiguos.
 
 Todas las paginas del modulo usan img/SIM.png como favicon. La imagen viaja
-con el modulo al copiarlo al anfitrion, sin depender de rutas de la vista
-previa. Mantenerla igual a Complementos/ElementosVistaBasica/img/SIM.png
-y a la copia del modulo en la vista previa cuando se cambie el icono.
+con el modulo al copiarlo al anfitrion. Mantenerla igual a
+Complementos/ElementosVistaBasica/img/SIM.png cuando se cambie el icono.
 
 La opcion Configuracion > Mis propiedades > Inmuebles > Crear guarda
 nombreInmueble, direccionInmueble y zonaHoraria en inmuebles, vinculados a
@@ -75,10 +75,14 @@ en CLDR; las fuentes complementarias quedan registradas. PEN se muestra con S/.
 Nucleo/util/monedas.json es un catalogo local basado en Unicode CLDR 49,
 vigente al 2026-12-05; incluye fuente exacta y licencia. No requiere internet
 durante el uso. Excluye monedas retiradas, metales, unidades contables y cripto.
-Actualizar ambas copias del catalogo al cambiar las monedas de curso legal.
+Actualizar el catalogo al cambiar las monedas de curso legal.
 Configuracion/util/tarifa.php comparte los controles entre los cuatro formularios.
 Tras crear un alojamiento se conservan moneda y precio visibles y bloqueados.
 Nuevo alojamiento tambien vacia esos campos.
+
+Configuracion > Plataformas > Elegir permite seleccionar varias plataformas
+del catalogo para la empresa y desmarcarlas posteriormente. El cambio se
+confirma y guarda atomicamente; desmarcar conserva el vinculo deshabilitado.
 
 Inmuebles > Actualizar datos permite filtrar los nombres del combo y cargar
 un inmueble de la empresa con sus alojamientos a la derecha. Debajo permite
@@ -135,6 +139,14 @@ eliminar su alojamiento por separado: el acceso dirige a eliminar el inmueble
 completo, con confirmacion y borrado logico conjunto. Estas restricciones se
 revalidan en servidor y dentro de las transacciones, no solo en la pantalla.
 
+Configuracion > Mis huespedes permite Crear, Actualizar datos y Vetar/Permitir.
+Crear exige nombres, apellidos, tipo y numero de documento y pais emisor en
+codigo ISO de dos letras. Fecha de nacimiento, nacionalidad, telefono, correo
+y direccion son opcionales. Actualizar datos carga un huesped de la empresa y
+permite modificar sus datos sin cambiar el estado vetado. Vetar/Permitir cambia
+solo ese estado mediante confirmacion. Las operaciones usan vistas y
+transacciones con bloqueo, y no permiten Eliminar desde estos accesos.
+
 Disponibles y Ocupados agrupan los alojamientos habilitados y no eliminados
 por inmueble habilitado y no eliminado. Se usa el campo disponible del
 alojamiento: 1 es disponible y 0 es ocupado. Un inmueble con ambos tipos
@@ -176,8 +188,7 @@ Instalacion
    util/BaseDatos/db.php y util/BaseDatos/conexion_mysql.php. El anfitrion
    debe agrupar por empresa y validar cuenta, empresa, habilitacion y licencia
    mediante empresaModulo. El anfitrion independiente tambien implementa
-   ese contrato y guarda sus utilidades en Complementos/util; la vista
-   ficticia ElementosVistaBasica solo simula una empresa.
+   ese contrato y guarda sus utilidades en Complementos/util.
 3. Registrar el nombre exacto GESTALO en la tabla general modulos y asignar
    y habilitarlo en empresas_modulos para la empresa correspondiente. Usar
    el procedimiento administrativo adecuado al esquema real del anfitrion.
@@ -201,9 +212,13 @@ Instalacion
    existiendo y contar con los permisos requeridos sobre las tablas subyacentes,
    incluido el bloqueo de la empresa por el procedimiento.
    Conceder a la cuenta de aplicacion SELECT en vw_gestalo_empresas,
-   vw_gestalo_modulos y vw_gestalo_estancias; SELECT, INSERT y UPDATE en
-   vw_gestalo_inmuebles y vw_gestalo_alojamientos; y EXECUTE en
-   sp_gestalo_bloquear_empresa. No conceder acceso directo a tablas GESTALO
+   vw_gestalo_modulos, vw_gestalo_estancias y vw_gestalo_plataformas;
+   SELECT, INSERT y UPDATE en vw_gestalo_empresas_plataformas y en
+   vw_gestalo_inmuebles, vw_gestalo_alojamientos y vw_gestalo_huespedes; y EXECUTE en
+   sp_gestalo_bloquear_empresa y sp_gestalo_bloquear_plataformas. En una
+   instalacion que ya tenga interfaces anteriores, instalar solo las vistas
+   y procedimientos que falten, incluida vw_gestalo_huespedes, sin repetir
+   objetos existentes. No conceder acceso directo a tablas GESTALO
    ni permitirlo por permisos globales o de toda la base. El anfitrion
    conserva sus permisos y controles propios. Las vistas no reemplazan la
    autorizacion ni los filtros de la aplicacion por empresa.
@@ -234,25 +249,22 @@ antes de aceptar. Las acciones de base de datos requieren el popup; limpiar
 campos no lo requiere. Sus resultados usan una notificacion inferior.
 php tests\eliminaciones.php comprueba eliminacion individual, cascada, traslado,
 aislamiento por empresa, preservacion de datos, cambios concurrentes y rollback.
+php tests\plataformas.php verifica seleccion, cancelacion, aislamiento y
+rechazo de selecciones invalidas o confirmaciones obsoletas.
 
 Estas pruebas y php tests\consultas.php requieren PDO MySQL y un servidor
 MySQL 8.4 exclusivo de prueba en 127.0.0.1. Configurar en el entorno
-GESTALO_PREVIEW_DB_PORT, GESTALO_PREVIEW_DB_USER y GESTALO_PREVIEW_DB_PASS.
+GESTALO_TEST_DB_PORT, GESTALO_TEST_DB_USER y GESTALO_TEST_DB_PASS.
 La cuenta debe poder crear, usar y eliminar bases temporales, vistas,
 procedimientos y triggers. Nunca usar credenciales ni un servidor de
-produccion: cada proceso crea una base aleatoria gestalo_preview_ y la
+produccion: cada proceso crea una base aleatoria gestalo_test_fixture_ y la
 elimina al terminar. Si el proceso termina abruptamente, un administrador
 debe revisar y retirar solo la base temporal que haya quedado.
 tests\crud_mysql.php requiere ademas una base aislada gestalo_test_ con el
 esquema oficial, las interfaces y una cuenta limitada a las vistas y al
 procedimiento; recibe GESTALO_TEST_MYSQL_PORT, GESTALO_TEST_MYSQL_DB,
 GESTALO_TEST_MYSQL_USER y GESTALO_TEST_MYSQL_PASS.
-Para probar el formulario con datos ficticios, iniciar desde la raiz:
-php -S 127.0.0.1:8141 Complementos\ElementosVistaBasica\router.php
-En otra terminal ejecutar php tests\creacion_alojamientos.php http://127.0.0.1:8141
-Comprueba cancelacion, datos conservados, Nuevo alojamiento y el inmueble
-recien creado. Detener el servidor de prueba al terminar.
-En el proyecto independiente, php Complementos\tests\menu_multiempresa.php
-verifica el menu con la vista previa y datos ficticios.
+La vista previa y sus pruebas de interfaz se retiraron. Utilizar el
+anfitrion real para probar el modulo con una base autorizada.
 Falta validar la integracion instalada con cuentas de prueba del anfitrion.
 No se ha autorizado ni ejecutado la instalacion en la base real.

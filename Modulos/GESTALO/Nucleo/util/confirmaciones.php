@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/consultas.php';
 require_once __DIR__ . '/eliminaciones.php';
+require_once __DIR__ . '/plataformas.php';
 
 function gestaloLeerDecision(string $accion, int $idEmpresa, string $csrf): array
 {
@@ -75,6 +76,93 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
     $identificacion = [];
     $estadoInmueble = null;
     switch ($accion) {
+        case 'plataformas_elegir':
+            $antes = gestaloListarPlataformas($pdo, $idEmpresa);
+            $ids = gestaloValidarPlataformas($_POST['plataformas'] ?? [], $antes);
+            $anteriores = [];
+            $idsAnteriores = [];
+            $nuevas = [];
+            foreach ($antes as $plataforma) {
+                if ($plataforma['habilitado'] === 1) {
+                    $anteriores[] = $plataforma['nombrePlataforma'];
+                    $idsAnteriores[] = $plataforma['idPlataforma'];
+                }
+                if (in_array($plataforma['idPlataforma'], $ids, true)) {
+                    $nuevas[] = $plataforma['nombrePlataforma'];
+                }
+            }
+            return [
+                'datos' => ['plataformas' => array_map('strval', $ids)],
+                'antes' => $antes,
+                'titulo' => 'Guardar plataformas',
+                'sinCambios' => $idsAnteriores === $ids,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Plataformas seleccionadas', 'anterior' => $anteriores ? implode(', ', $anteriores) : 'Ninguna',
+                        'nuevo' => $nuevas ? implode(', ', $nuevas) : 'Ninguna'],
+                ],
+            ];
+        case 'huesped_crear':
+        case 'huesped_actualizar':
+        case 'huesped_vetar':
+            if ($accion === 'huesped_vetar') {
+                $id = $entero('idHuesped');
+                $estado = $_POST['vetado'] ?? null;
+                if (!in_array($estado, ['0', '1'], true)) {
+                    throw new InvalidArgumentException('La acción de vetar o permitir no es válida.');
+                }
+                $actual = gestaloBuscarHuesped($pdo, $idEmpresa, $id);
+                if ($actual === null) {
+                    throw new DomainException('El huésped no existe o no pertenece a esta empresa.');
+                }
+                $datos = ['idHuesped' => (string) $id, 'vetado' => $estado];
+                $antes = ['vetado' => (string) $actual['vetado']];
+                $despues = ['vetado' => $estado];
+                $identificacion = ['Huésped' => trim($actual['nombres'] . ' ' . $actual['apellidos'])];
+                $etiquetas = ['vetado' => 'Estado'];
+                break;
+            }
+            $datosHuesped = gestaloValidarDatosHuesped(
+                $idEmpresa,
+                $texto('nombres'),
+                $texto('apellidos'),
+                $texto('tipoDocumento'),
+                $texto('numeroDocumento'),
+                $texto('paisEmisorDocumento'),
+                array_key_exists('fechaNacimiento', $_POST) ? (is_string($_POST['fechaNacimiento']) ? $_POST['fechaNacimiento'] : null) : null,
+                array_key_exists('nacionalidad', $_POST) ? (is_string($_POST['nacionalidad']) ? $_POST['nacionalidad'] : null) : null,
+                array_key_exists('telefono', $_POST) ? (is_string($_POST['telefono']) ? $_POST['telefono'] : null) : null,
+                array_key_exists('correo', $_POST) ? (is_string($_POST['correo']) ? $_POST['correo'] : null) : null,
+                array_key_exists('direccion', $_POST) ? (is_string($_POST['direccion']) ? $_POST['direccion'] : null) : null
+            );
+            $datos = $datosHuesped;
+            $etiquetas = [
+                'nombres' => 'Nombres',
+                'apellidos' => 'Apellidos',
+                'tipoDocumento' => 'Tipo de documento',
+                'numeroDocumento' => 'Número de documento',
+                'paisEmisorDocumento' => 'País emisor',
+                'fechaNacimiento' => 'Fecha de nacimiento',
+                'nacionalidad' => 'Nacionalidad',
+                'telefono' => 'Teléfono',
+                'correo' => 'Correo',
+                'direccion' => 'Dirección',
+            ];
+            if ($accion === 'huesped_actualizar') {
+                $id = $entero('idHuesped');
+                $datos['idHuesped'] = (string) $id;
+                $actual = gestaloBuscarHuesped($pdo, $idEmpresa, $id);
+                if ($actual === null) {
+                    throw new DomainException('El huésped no existe o no pertenece a esta empresa.');
+                }
+                $antes = array_intersect_key($actual, $etiquetas);
+                $identificacion = ['Huésped (ID)' => (string) $id];
+                $despues = $datosHuesped;
+            } else {
+                $antes = null;
+                $despues = $datosHuesped;
+            }
+            break;
         case 'alojamiento_eliminar':
             if (($_POST['tipo'] ?? null) !== 'alojamiento') {
                 throw new InvalidArgumentException('La solicitud debe corresponder a la eliminación de un alojamiento.');
@@ -258,7 +346,10 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
     }
     foreach ($etiquetas as $campo => $etiqueta) {
         $formatear = static function ($valor) use ($campo, $pdo, $idEmpresa): string {
-            if (in_array($campo, ['habilitado', 'disponible', 'esAlojamiento', 'disponibleAlojamiento', 'habilitadoAlojamiento'], true)) {
+            if (in_array($campo, ['habilitado', 'disponible', 'vetado', 'esAlojamiento', 'disponibleAlojamiento', 'habilitadoAlojamiento'], true)) {
+                if ($campo === 'vetado') {
+                    return (string) $valor === '1' ? 'Vetado' : 'Permitido';
+                }
                 return (string) $valor === '1' ? 'Sí' : 'No';
             }
             if ($campo === 'idInmueble') {
@@ -280,6 +371,8 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
         'inmueble_crear' => 'Crear inmueble', 'alojamiento_crear' => 'Crear alojamiento',
         'inmueble_actualizar' => 'Guardar datos del inmueble', 'alojamiento_actualizar' => 'Guardar datos del alojamiento',
         'inmueble_habilitar' => 'Cambiar estado del inmueble', 'alojamiento_habilitar' => 'Cambiar estado del alojamiento',
+        'huesped_crear' => 'Crear huésped', 'huesped_actualizar' => 'Guardar datos del huésped',
+        'huesped_vetar' => 'Cambiar estado del huésped',
     ];
     return [
         'datos' => $datos, 'antes' => $estadoInmueble ?? $antes, 'detalles' => $detalles,

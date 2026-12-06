@@ -89,24 +89,6 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                 $creacionRealizada = true;
                 $_SESSION['gestalo_inmueble_creado_id'] = $idInmueble;
                 $_SESSION['gestalo_inmueble_recien_creado'][$idEmpresa] = $idInmueble;
-                if (defined('GESTALO_VISTA_PREVIA') && GESTALO_VISTA_PREVIA) {
-                    $alojamientosPreview = $esAlojamiento
-                        ? gestaloListarEstadosAlojamientos(getGestaloPDO(), $idEmpresa, '', '', $idInmueble) : [];
-                    if ($esAlojamiento && count($alojamientosPreview) !== 1) {
-                        throw new RuntimeException('No se pudo recuperar el alojamiento único creado en la vista previa.');
-                    }
-                    $_SESSION['gestalo_inmueble_preview'] = [
-                        'idInmueble' => $idInmueble,
-                        'idEmpresa' => $idEmpresa,
-                        'nombreInmueble' => trim($nombre),
-                        'direccionInmueble' => trim($direccion),
-                        'zonaHoraria' => $zonaHoraria,
-                        'habilitado' => $habilitado ? 1 : 0,
-                        'esAlojamiento' => $esAlojamiento ? 1 : 0,
-                        'eliminado' => 0,
-                    ];
-                    $_SESSION['gestalo_inmueble_preview_alojamiento'] = $esAlojamiento ? $alojamientosPreview[0] : null;
-                }
                 $parametros = ['empresa' => $idEmpresa, 'idInmueble' => $idInmueble];
                 if (($_GET['embed'] ?? null) === '1') {
                     $parametros['embed'] = '1';

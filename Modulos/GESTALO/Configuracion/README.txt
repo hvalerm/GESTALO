@@ -25,6 +25,9 @@ Configuracion/
       Eliminar/
         eliminar.php
         detalle.php
+  Plataformas/
+    Elegir/
+      elegir.php
   util/
     interacciones.php
     tarifa.php
@@ -96,6 +99,13 @@ gestalo.empresas. Cada pagina privada valida requerirSesion(), la empresa y la
 habilitacion exacta de GESTALO mediante empresaModulo('GESTALO'). Las paginas
 embebidas conservan embed=1 en sus enlaces y redirecciones.
 
+Plataformas/Elegir/elegir.php muestra el catalogo global y permite marcar o
+desmarcar varias plataformas para la empresa. Guardar exige confirmacion;
+cancelar no escribe. Las seleccionadas nuevas se vinculan habilitadas y las
+desmarcadas se deshabilitan sin borrar el vinculo. El guardado vuelve a
+validar la seleccion y los datos confirmados en una transaccion con bloqueo.
+El catalogo global no se edita desde este acceso.
+
 MisPropiedades/Inmuebles/Habilitar/habilitar.php muestra la empresa, los filtros y el listado de sus
 inmuebles. Cada fila no eliminada permite Habilitar (verde) o Deshabilitar
 (rojo) mediante POST con CSRF, segun el estado actual. El cambio afecta
@@ -133,6 +143,24 @@ Guardar usa POST con CSRF, transaccion y redireccion 303 conservando empresa,
 alojamiento y embed. Tras guardar una reasignacion, la tabla muestra el nuevo
 inmueble; cambiar el combo de destino sin guardar no modifica la asignacion.
 
+Configuracion > Mis huespedes implementa Crear, Actualizar datos y
+Vetar/Permitir. Las paginas siguen la jerarquia
+Configuracion/MisHuespedes/{Crear,Actualizar,Vetar}/.
+
+Crear huesped exige nombres, apellidos, tipo y numero de documento y pais
+emisor mediante codigo ISO de dos letras. Fecha de nacimiento, nacionalidad,
+telefono, correo y direccion son opcionales salvo que el dato enviado exceda
+su longitud o tenga formato invalido. Vetado inicia en falso.
+
+Actualizar datos muestra un combo de huespedes de la empresa y permite editar
+todos los campos salvo vetado. Guardar datos conserva el identificador,
+valida los campos y los datos confirmados bajo bloqueo.
+
+Vetar/Permitir lista nombre, documento y estado de los huespedes de la empresa.
+Permite alternar vetado con confirmacion, sin borrar ni modificar otros datos.
+Los cambios requieren POST con CSRF y se realizan mediante la vista
+vw_gestalo_huespedes dentro de una transaccion.
+
 MisPropiedades/Inmuebles/Eliminar/eliminar.php lista los inmuebles de la empresa con filtros y Actualizar
 inmuebles. Seleccionar un registro no eliminado abre detalle.php en la misma carpeta,
 con sus datos y los alojamientos asignados a la derecha. Eliminar en una fila
@@ -154,8 +182,6 @@ bajo bloqueo, los datos confirmados; cambios concurrentes se rechazan y cualquie
 fallo revierte toda la operacion. La pagina valida permisos y CSRF en cada POST.
 Las redirecciones 303 conservan empresa y embed; la eliminacion individual vuelve
 al detalle y la del inmueble vuelve al listado, con un aviso consumido una vez.
-La vista previa muestra los cambios en la respuesta actual, sin conservarlos
-en la siguiente solicitud ni modificar la base de produccion.
 
 MisPropiedades/Alojamientos/Eliminar/eliminar.php lista los alojamientos no eliminados de la empresa,
 incluidos los deshabilitados, con filtros por nombre e inmueble y Actualizar
@@ -166,5 +192,4 @@ con CSRF, token de un solo uso y comprobacion transaccional de los datos.
 Solo cambia eliminado a 1: conserva el inmueble, otros alojamientos y registros
 relacionados. No hay traslado ni eliminacion conjunta de inmuebles en este
 acceso. Aceptar redirige con 303 al listado y muestra un aviso una sola vez;
-Cancelar conserva la ficha sin cambios. La vista previa sigue siendo temporal
-y no vuelve a mostrar los datos del alojamiento eliminado tras aceptar.
+Cancelar conserva la ficha sin cambios.

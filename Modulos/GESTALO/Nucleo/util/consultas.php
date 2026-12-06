@@ -557,3 +557,206 @@ function gestaloReservasCalendario(PDO $pdo, int $idEmpresa, int $idAlojamiento,
     }
     return $reservas;
 }
+
+function gestaloValidarDatosHuesped(
+    int $idEmpresa,
+    string $nombres,
+    string $apellidos,
+    string $tipoDocumento,
+    string $numeroDocumento,
+    string $paisEmisorDocumento,
+    ?string $fechaNacimiento,
+    ?string $nacionalidad,
+    ?string $telefono,
+    ?string $correo,
+    ?string $direccion
+): array {
+    $nombres = trim($nombres);
+    $apellidos = trim($apellidos);
+    $tipoDocumento = trim($tipoDocumento);
+    $numeroDocumento = trim($numeroDocumento);
+    $paisEmisorDocumento = strtoupper(trim($paisEmisorDocumento));
+    $nacionalidad = $nacionalidad === null ? null : strtoupper(trim($nacionalidad));
+    $telefono = $telefono === null ? null : trim($telefono);
+    $correo = $correo === null ? null : trim($correo);
+    $direccion = $direccion === null ? null : trim($direccion);
+
+    if ($idEmpresa < 1 || $nombres === '' || mb_strlen($nombres, 'UTF-8') > 100
+        || $apellidos === '' || mb_strlen($apellidos, 'UTF-8') > 100
+        || $tipoDocumento === '' || mb_strlen($tipoDocumento, 'UTF-8') > 30
+        || $numeroDocumento === '' || mb_strlen($numeroDocumento, 'UTF-8') > 30
+        || !preg_match('/\A[A-Z]{2}\z/', $paisEmisorDocumento)) {
+        throw new InvalidArgumentException('Completa los datos obligatorios del huésped con valores válidos.');
+    }
+    if ($nacionalidad !== null && $nacionalidad !== '' && !preg_match('/\A[A-Z]{2}\z/', $nacionalidad)) {
+        throw new InvalidArgumentException('La nacionalidad debe usar un código ISO de dos letras.');
+    }
+    if ($nacionalidad === '') {
+        $nacionalidad = null;
+    }
+    if ($fechaNacimiento !== null && $fechaNacimiento !== '') {
+        $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', $fechaNacimiento);
+        $errores = DateTimeImmutable::getLastErrors();
+        if ($fecha === false || ($errores !== false && ($errores['warning_count'] > 0 || $errores['error_count'] > 0))
+            || $fecha->format('Y-m-d') !== $fechaNacimiento) {
+            throw new InvalidArgumentException('La fecha de nacimiento no es válida.');
+        }
+    } else {
+        $fechaNacimiento = null;
+    }
+    if ($telefono !== null && mb_strlen($telefono, 'UTF-8') > 30) {
+        throw new InvalidArgumentException('El teléfono no puede superar los 30 caracteres.');
+    }
+    if ($correo !== null && $correo !== '' && (mb_strlen($correo, 'UTF-8') > 254 || filter_var($correo, FILTER_VALIDATE_EMAIL) === false)) {
+        throw new InvalidArgumentException('El correo electrónico no es válido.');
+    }
+    if ($correo === '') {
+        $correo = null;
+    }
+    if ($direccion !== null && mb_strlen($direccion, 'UTF-8') > 255) {
+        throw new InvalidArgumentException('La dirección no puede superar los 255 caracteres.');
+    }
+    if ($telefono === '') {
+        $telefono = null;
+    }
+    if ($direccion === '') {
+        $direccion = null;
+    }
+
+    return [
+        'nombres' => $nombres,
+        'apellidos' => $apellidos,
+        'tipoDocumento' => $tipoDocumento,
+        'numeroDocumento' => $numeroDocumento,
+        'paisEmisorDocumento' => $paisEmisorDocumento,
+        'fechaNacimiento' => $fechaNacimiento,
+        'nacionalidad' => $nacionalidad,
+        'telefono' => $telefono,
+        'correo' => $correo,
+        'direccion' => $direccion,
+    ];
+}
+
+function gestaloListarHuespedes(PDO $pdo, int $idEmpresa, string $buscar = '', string $documento = ''): array
+{
+    if ($idEmpresa < 1 || mb_strlen($buscar, 'UTF-8') > 100 || mb_strlen($documento, 'UTF-8') > 30) {
+        throw new InvalidArgumentException('Los filtros de huéspedes no son válidos.');
+    }
+    $sql = 'SELECT idHuesped, idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
+                   paisEmisorDocumento, fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado
+            FROM vw_gestalo_huespedes
+            WHERE idEmpresa = ?';
+    $parametros = [$idEmpresa];
+    $buscar = trim($buscar);
+    $documento = trim($documento);
+    if ($buscar !== '') {
+        $sql .= ' AND (nombres LIKE ? OR apellidos LIKE ?)';
+        $parametros[] = '%' . $buscar . '%';
+        $parametros[] = '%' . $buscar . '%';
+    }
+    if ($documento !== '') {
+        $sql .= ' AND numeroDocumento LIKE ?';
+        $parametros[] = '%' . $documento . '%';
+    }
+    $sql .= ' ORDER BY apellidos, nombres, idHuesped';
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($parametros);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function gestaloBuscarHuesped(PDO $pdo, int $idEmpresa, int $idHuesped, bool $bloquear = false): ?array
+{
+    if ($idEmpresa < 1 || $idHuesped < 1) {
+        throw new InvalidArgumentException('El huésped indicado no es válido.');
+    }
+    $stmt = $pdo->prepare(
+        'SELECT idHuesped, idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
+                paisEmisorDocumento, fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado
+         FROM vw_gestalo_huespedes
+         WHERE idEmpresa = ? AND idHuesped = ?'
+        . ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '')
+    );
+    $stmt->execute([$idEmpresa, $idHuesped]);
+    $huesped = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $huesped === false ? null : $huesped;
+}
+
+function gestaloCrearHuesped(PDO $pdo, int $idEmpresa, array $datos): int
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $stmt = $pdo->prepare(
+            'INSERT INTO vw_gestalo_huespedes
+             (idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento, paisEmisorDocumento,
+              fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)'
+        );
+        $stmt->execute([
+            $idEmpresa, $datos['nombres'], $datos['apellidos'], $datos['tipoDocumento'],
+            $datos['numeroDocumento'], $datos['paisEmisorDocumento'], $datos['fechaNacimiento'],
+            $datos['nacionalidad'], $datos['telefono'], $datos['correo'], $datos['direccion'],
+        ]);
+        $idHuesped = (int) $pdo->lastInsertId();
+        $pdo->commit();
+        return $idHuesped;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
+function gestaloActualizarHuesped(PDO $pdo, int $idEmpresa, int $idHuesped, array $datos): void
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actual = gestaloBuscarHuesped($pdo, $idEmpresa, $idHuesped, true);
+        if ($actual === null) {
+            throw new DomainException('El huésped no existe o no pertenece a esta empresa.');
+        }
+        $stmt = $pdo->prepare(
+            'UPDATE vw_gestalo_huespedes
+             SET nombres = ?, apellidos = ?, tipoDocumento = ?, numeroDocumento = ?,
+                 paisEmisorDocumento = ?, fechaNacimiento = ?, nacionalidad = ?,
+                 telefono = ?, correo = ?, direccion = ?
+             WHERE idEmpresa = ? AND idHuesped = ?'
+        );
+        $stmt->execute([
+            $datos['nombres'], $datos['apellidos'], $datos['tipoDocumento'], $datos['numeroDocumento'],
+            $datos['paisEmisorDocumento'], $datos['fechaNacimiento'], $datos['nacionalidad'],
+            $datos['telefono'], $datos['correo'], $datos['direccion'], $idEmpresa, $idHuesped,
+        ]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
+function gestaloCambiarVetadoHuesped(PDO $pdo, int $idEmpresa, int $idHuesped, bool $vetado): void
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actual = gestaloBuscarHuesped($pdo, $idEmpresa, $idHuesped, true);
+        if ($actual === null) {
+            throw new DomainException('El huésped no existe o no pertenece a esta empresa.');
+        }
+        $stmt = $pdo->prepare(
+            'UPDATE vw_gestalo_huespedes SET vetado = ?
+             WHERE idEmpresa = ? AND idHuesped = ?'
+        );
+        $stmt->execute([$vetado ? 1 : 0, $idEmpresa, $idHuesped]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}

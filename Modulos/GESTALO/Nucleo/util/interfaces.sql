@@ -27,8 +27,31 @@ SELECT idEstancia, idEmpresa, idAlojamiento, idHuespedTitular, checkIn,
        checkOut, estado
 FROM estancias;
 
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_plataformas AS
+SELECT idPlataforma, nombrePlataforma
+FROM plataformas;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_empresas_plataformas AS
+SELECT idEmpresa, idPlataforma, habilitado
+FROM empresas_plataformas;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_huespedes AS
+SELECT idHuesped, idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
+       paisEmisorDocumento, fechaNacimiento, nacionalidad, telefono, correo,
+       direccion, vetado
+FROM huespedes;
+
 -- Ejecutar dentro de una transaccion activa antes de validar y escribir.
 DELIMITER $$
+CREATE PROCEDURE sp_gestalo_bloquear_plataformas()
+SQL SECURITY DEFINER
+BEGIN
+    SELECT idPlataforma, nombrePlataforma
+    FROM plataformas
+    ORDER BY idPlataforma
+    FOR UPDATE;
+END$$
+
 CREATE PROCEDURE sp_gestalo_bloquear_empresa(IN p_idEmpresa INT)
 SQL SECURITY DEFINER
 BEGIN

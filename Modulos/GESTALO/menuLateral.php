@@ -75,11 +75,13 @@ return static function (array $modulo, string $nombreWeb): array {
                 ['Eliminar', null, null, 'eliminar'],
             ], null, 'personal', $iconoPersonal],
             ['Mis huéspedes', [
-                ['Crear', null, null, 'crear'],
-                ['Actualizar datos', null, null, 'actualizar'],
-                ['Vetar/Permitir', null, null, 'vetar'],
-                ['Eliminar', null, null, 'eliminar'],
+                ['Crear', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Crear/crear.php', 'crear'],
+                ['Actualizar datos', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Actualizar/actualizar.php', 'actualizar'],
+                ['Vetar/Permitir', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Vetar/vetar.php', 'vetar'],
             ], null, 'huesped', 'M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 20c0-4 3.6-7 8-7s8 3 8 7v1H4z'],
+            ['Plataformas', [
+                ['Elegir', null, '../Modulos/GESTALO/Configuracion/Plataformas/Elegir/elegir.php', 'elegir'],
+            ], null, 'plataformas', 'M3 4h18v13H3zm2 2v9h14V6zm3 13h8v2H8z'],
             ['Inventario', [
                 ['Crear categoría', null, null, 'crear-categoria'],
                 ['Editar categoría', null, null, 'eliminar-categoria'],

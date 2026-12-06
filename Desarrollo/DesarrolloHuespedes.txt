@@ -1,0 +1,71 @@
+Resumen de sesion - Huespedes
+Fecha: 2026-12-06
+Submenu: Configuracion > Mis huespedes
+
+Alcance autorizado
+------------------
+- Crear huesped.
+- Actualizar datos del huesped.
+- Vetar/Permitir.
+- El acceso Eliminar queda fuera de esta sesion.
+
+Estado inicial
+--------------
+- La tabla huespedes ya existe en el esquema GESTALO y contiene nombres,
+  apellidos, tipo y numero de documento, pais emisor, fecha de nacimiento,
+  nacionalidad, telefono, correo, direccion y vetado.
+- El menu ya declara los cuatro accesos, pero Crear, Actualizar datos y
+  Vetar/Permitir apuntan a rutas inexistentes.
+- Huespedes sera CRUD por vista/procedimientos, sin acceso directo a tablas.
+
+Cambios realizados
+------------------
+- Creado este resumen al iniciar la sesion.
+- Leidos los README de GESTALO y Configuracion y el contrato de Desarrollo.
+- Identificada la estructura actual del esquema y los patrones de confirmacion,
+  consultas, vistas y procedimientos ya usados por inmuebles y alojamientos.
+- Agregada la vista vw_gestalo_huespedes en Nucleo/util/interfaces.sql.
+- Agregadas funciones CRUD y de vetado en Nucleo/util/consultas.php.
+- Agregados casos de confirmacion para crear, actualizar y vetar huespedes.
+- Creadas las paginas Crear, Actualizar y Vetar/Permitir bajo
+  Configuracion/MisHuespedes/.
+- Enlazados los tres accesos implementados en menuLateral.php.
+- Actualizados los README principales del modulo y de Configuracion.
+- Retirada del menu la opcion Eliminar de Mis huespedes, que no forma parte
+  del alcance implementado.
+- Diagnostico de errores al abrir los accesos: las tres paginas usaban rutas
+  relativas heredadas de paginas mas anidadas; require_once y favicon no
+  resolvian en Configuracion/MisHuespedes.
+- Corregidas en Crear, Actualizar y Vetar las rutas a Nucleo/util,
+  Configuracion/util/interacciones.php e img/SIM.png.
+- Verificado que todas esas rutas resuelven a archivos existentes y que las
+  tres paginas pasan php -l.
+
+Validaciones ejecutadas
+-----------------------
+- php -l correcto para menuLateral.php y las paginas/logica PHP de huespedes.
+- No se ejecuto SQL contra una base real ni una prueba HTTP; no se autorizo
+  instalar ni probar la base de produccion.
+- No se ejecuto el servidor anfitrion para una validacion visual en navegador.
+- Verificado por script que la definicion completa de
+  vw_gestalo_huespedes aparece exactamente una vez e igual en el SQL oficial
+  y en Nucleo/util/interfaces.sql.
+- Verificado que AGENTS.md contiene la regla sobre reflejar cada vista/
+  procedimiento en la referencia oficial.
+- Localizado el archivo de referencia oficial en
+  Estructura de base de datos/.../NuevasBD/Produccion/gestalo_prod.sql.
+- Verificado que ya contiene el bloque de vistas y procedimientos; la vista
+  de huespedes aun no estaba ahi. No se modifico ninguna tabla.
+- Incorporada vw_gestalo_huespedes al bloque de vistas del SQL de referencia.
+- Actualizado AGENTS.md para exigir que cada vista/procedimiento nuevo o
+  modificado se refleje en el SQL oficial y en interfaces.sql cuando aplique.
+- Actualizada la guia de instalacion y permisos de la cuenta de aplicacion.
+- Documentada en el SQL oficial la finalidad de la vista, sin cambiar tablas
+  ni otros objetos del esquema.
+
+Estado actual
+-------------
+- Los tres accesos solicitados y su vista estan implementados en el modulo y
+  la vista tambien figura en el SQL oficial de referencia.
+- Pendiente la instalacion autorizada de interfaces en una base y la prueba
+  HTTP con el anfitrion; no se ejecuto SQL contra una base real.

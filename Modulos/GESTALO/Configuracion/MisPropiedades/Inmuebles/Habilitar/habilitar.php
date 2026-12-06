@@ -54,17 +54,13 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                 if ($confirmacion['sinCambios']) {
                     $mensaje = 'No hay cambios que guardar.';
                 }
-                if (defined('GESTALO_VISTA_PREVIA') && GESTALO_VISTA_PREVIA) {
-                    $mensaje .= ' Vista previa: el cambio es temporal y no se conserva al recargar.';
-                } else {
-                    $_SESSION['gestalo_estado_inmueble'][$idEmpresa] = $mensaje;
-                    $parametros = ['empresa' => $idEmpresa] + $filtros;
-                    if (($_GET['embed'] ?? null) === '1') {
-                        $parametros['embed'] = '1';
-                    }
-                    header('Location: habilitar.php?' . http_build_query($parametros), true, 303);
-                    exit;
+                $_SESSION['gestalo_estado_inmueble'][$idEmpresa] = $mensaje;
+                $parametros = ['empresa' => $idEmpresa] + $filtros;
+                if (($_GET['embed'] ?? null) === '1') {
+                    $parametros['embed'] = '1';
                 }
+                header('Location: habilitar.php?' . http_build_query($parametros), true, 303);
+                exit;
             }
         } catch (DomainException $e) {
             http_response_code(404);

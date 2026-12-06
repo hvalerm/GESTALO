@@ -83,21 +83,15 @@ if ($error === '') {
                             : 'El inmueble y sus alojamientos no eliminados se eliminaron lógicamente.';
                     }
                     $operacionRealizada = true;
-                    if (defined('GESTALO_VISTA_PREVIA') && GESTALO_VISTA_PREVIA) {
-                        $mensaje .= ' Vista previa: el cambio es temporal y no se conserva al recargar.';
-                        $inmueble = gestaloBuscarInmueble($pdo, $idEmpresa, $idInmueble);
-                        $alojamientos = gestaloListarEstadosAlojamientos($pdo, $idEmpresa, '', '', $idInmueble);
+                    if ($datos['tipo'] === 'alojamiento') {
+                        $_SESSION['gestalo_alojamiento_eliminado'][$idEmpresa][$idInmueble] = $mensaje;
+                        $ruta = 'detalle.php?' . http_build_query($parametros + ['idInmueble' => $idInmueble]);
                     } else {
-                        if ($datos['tipo'] === 'alojamiento') {
-                            $_SESSION['gestalo_alojamiento_eliminado'][$idEmpresa][$idInmueble] = $mensaje;
-                            $ruta = 'detalle.php?' . http_build_query($parametros + ['idInmueble' => $idInmueble]);
-                        } else {
-                            $_SESSION['gestalo_inmueble_eliminado'][$idEmpresa] = $mensaje;
-                            $ruta = 'eliminar.php?' . http_build_query($parametros);
-                        }
-                        header('Location: ' . $ruta, true, 303);
-                        exit;
+                        $_SESSION['gestalo_inmueble_eliminado'][$idEmpresa] = $mensaje;
+                        $ruta = 'eliminar.php?' . http_build_query($parametros);
                     }
+                    header('Location: ' . $ruta, true, 303);
+                    exit;
                 }
             }
         }

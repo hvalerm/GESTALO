@@ -48,15 +48,9 @@ if ($error === '') {
             } elseif (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'alojamiento_eliminar', $idEmpresa, $empresa['nombre_empresa'])) {
                 gestaloEliminarAlojamiento($pdo, $idEmpresa, (int) $confirmacion['datos']['idInmueble'], $idAlojamiento, $confirmacion['antes']);
                 $mensaje = 'El alojamiento se eliminó lógicamente. El inmueble y los demás alojamientos se conservaron.';
-                if (defined('GESTALO_VISTA_PREVIA') && GESTALO_VISTA_PREVIA) {
-                    $mensaje .= ' Vista previa: el cambio es temporal y no se conserva al recargar.';
-                    $alojamiento = null;
-                    $inmueble = null;
-                } else {
-                    $_SESSION['gestalo_alojamiento_eliminado_lista'][$idEmpresa] = $mensaje;
-                    header('Location: eliminar.php?' . http_build_query($parametros), true, 303);
-                    exit;
-                }
+                $_SESSION['gestalo_alojamiento_eliminado_lista'][$idEmpresa] = $mensaje;
+                header('Location: eliminar.php?' . http_build_query($parametros), true, 303);
+                exit;
             }
         }
     } catch (DomainException $e) {

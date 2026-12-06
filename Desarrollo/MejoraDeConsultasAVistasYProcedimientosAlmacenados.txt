@@ -77,3 +77,14 @@ El evento preexistente ev_gestalo_purgar_logs del SQL de referencia sigue
 borrando directamente de tablas durante la purga automatica. No se modifico
 porque el usuario solo autorizo cambiar vistas y procedimientos en ese SQL y
 confirmo que desea mantener el evento: la regla aplica a acciones del modulo.
+
+Por solicitud del usuario se retiro la copia ficticia de GESTALO y sus
+pruebas de interfaz. El router de vista previa responde 410; se conservan
+las imagenes compartidas por el anfitrion. El modulo real ya no contiene
+ramas ni datos de sesion exclusivos de la vista previa.
+Las pruebas de consultas, confirmaciones y eliminaciones usan una fabrica
+propia con GESTALO_TEST_DB_PORT, GESTALO_TEST_DB_USER y GESTALO_TEST_DB_PASS.
+Pasaron en MySQL 8.4 aislado; las bases temporales se eliminaron y se retiro
+el contenedor. Tambien pasaron las pruebas del anfitrion y la sintaxis PHP.
+No se ejecutaron escrituras en la base real ni se verifico la instalacion
+de sus vistas y procedimiento.

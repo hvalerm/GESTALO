@@ -11,7 +11,7 @@ function verificarEliminacion(bool $condicion, string $mensaje): void
 
 function baseEliminaciones(): PDO
 {
-    $pdo = crearBaseTemporalVistaPrevia();
+    $pdo = crearBaseTemporalPrueba();
     $pdo->exec('ALTER TABLE inmuebles ADD UNIQUE KEY (idEmpresa, idInmueble), ADD FOREIGN KEY (idEmpresa) REFERENCES empresas (idEmpresa)');
     $pdo->exec('ALTER TABLE alojamientos ADD UNIQUE KEY (idEmpresa, idAlojamiento), ADD FOREIGN KEY (idEmpresa, idInmueble) REFERENCES inmuebles (idEmpresa, idInmueble)');
     $pdo->exec('ALTER TABLE estancias ADD FOREIGN KEY (idEmpresa, idAlojamiento) REFERENCES alojamientos (idEmpresa, idAlojamiento)');

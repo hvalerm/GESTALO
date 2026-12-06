@@ -20,14 +20,6 @@ if ($idInmueble === false) {
 } else {
     try {
         $inmueble = gestaloBuscarInmueble(getGestaloPDO(), $idEmpresa, $idInmueble);
-        $vistaPrevia = $_SESSION['gestalo_inmueble_preview'] ?? null;
-        if ($inmueble === null && defined('GESTALO_VISTA_PREVIA') && GESTALO_VISTA_PREVIA
-            && is_array($vistaPrevia)
-            && (int) ($vistaPrevia['idEmpresa'] ?? 0) === $idEmpresa
-            && (int) ($vistaPrevia['eliminado'] ?? 1) === 0
-            && (int) ($vistaPrevia['idInmueble'] ?? 0) === $idInmueble) {
-            $inmueble = $vistaPrevia + ['esAlojamiento' => 0];
-        }
         if ($inmueble === null) {
             http_response_code(404);
             $error = 'El inmueble no existe o no pertenece a esta empresa.';
@@ -90,9 +82,6 @@ $urlAlojamiento = '../../Alojamientos/Crear/crear.php?' . http_build_query([
     <?php if ($error !== ''): ?>
         <p class="aviso error" role="alert"><?= $h($error) ?></p>
     <?php elseif ($inmueble !== null): ?>
-        <?php if (defined('GESTALO_VISTA_PREVIA') && GESTALO_VISTA_PREVIA): ?>
-            <p>Vista previa: el registro se conserva solo en esta sesión de prueba.</p>
-        <?php endif; ?>
         <dl>
             <dt>ID</dt><dd><?= $h($inmueble['idInmueble']) ?></dd>
             <dt>Nombre</dt><dd><?= $h($inmueble['nombreInmueble']) ?></dd>

@@ -219,6 +219,20 @@ no impone automaticamente la misma regla al modulo nuevo. Si hay auditoria
 de datos personales, acuerda su alcance, acceso, retencion y purga; explica
 como se ejecuta y supervisa la purga, incluidas las copias de seguridad.
 
+Reglas especificas si trabajas en GESTALO (no se aplican automaticamente
+a otros modulos):
+
+- Todo CRUD implementado de GESTALO, incluidos inmuebles y alojamientos,
+  debe usar vistas o procedimientos almacenados, sin acceso directo a
+  tablas. La autenticacion y las tablas propias del anfitrion quedan fuera
+  de este alcance.
+- En el SQL de referencia de GESTALO, no modificar la estructura de tablas:
+  otro agente la gestiona. Solo se permite agregar, modificar o quitar
+  vistas y procedimientos almacenados. Volver a leer la estructura cuando
+  el usuario lo indique.
+- Mantener el evento existente de purga. Puede acceder directamente a
+  tablas porque no es una accion CRUD del modulo y el usuario lo acepto.
+
 7. FRAGMENTOS DEL ANFITRION PARA ENTENDER LA INTEGRACION
 
 Estos fragmentos proceden de la copia revisada y se incluyen como contexto,

@@ -102,21 +102,13 @@ try {
                         $mensaje = $confirmacion['sinCambios'] ? 'No hay cambios que guardar.'
                             : ($alojamientoUnico !== null ? 'Los datos del inmueble y su alojamiento se guardaron correctamente.'
                                 : 'Los datos del inmueble se guardaron correctamente.');
-                        if (defined('GESTALO_VISTA_PREVIA') && GESTALO_VISTA_PREVIA) {
-                            $mensaje .= ' Vista previa: el cambio es temporal y no se conserva al recargar.';
-                            $inmueble = gestaloBuscarInmueble($pdo, $idEmpresa, $idInmueble);
-                            if ($alojamientoUnico !== null) {
-                                $alojamientoUnico = gestaloDatosEdicionInmueble($pdo, $idEmpresa, $idInmueble)['alojamiento'];
-                            }
-                        } else {
-                            $_SESSION['gestalo_inmueble_actualizado'][$idEmpresa] = $mensaje;
-                            $parametros = ['empresa' => $idEmpresa, 'idInmueble' => $idInmueble];
-                            if (($_GET['embed'] ?? null) === '1') {
-                                $parametros['embed'] = '1';
-                            }
-                            header('Location: actualizar.php?' . http_build_query($parametros), true, 303);
-                            exit;
+                        $_SESSION['gestalo_inmueble_actualizado'][$idEmpresa] = $mensaje;
+                        $parametros = ['empresa' => $idEmpresa, 'idInmueble' => $idInmueble];
+                        if (($_GET['embed'] ?? null) === '1') {
+                            $parametros['embed'] = '1';
                         }
+                        header('Location: actualizar.php?' . http_build_query($parametros), true, 303);
+                        exit;
                     }
                 } catch (InvalidArgumentException $e) {
                     http_response_code(422);

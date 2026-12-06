@@ -52,10 +52,6 @@ Configurar en el proceso PHP (en Render: Environment):
   DB_NAME_GESTALO   gestalo (o el nombre real de la base del modulo).
 
 No se leen archivos .env automaticamente. DB_SSL_CA ya no se utiliza.
-La vista ficticia configura DB_NAME_MODULO=vista_previa solo en su proceso.
-Tambien requiere GESTALO_PREVIEW_DB_PORT, GESTALO_PREVIEW_DB_USER y
-GESTALO_PREVIEW_DB_PASS para un MySQL 8.4 exclusivo de pruebas en localhost;
-crea y elimina bases temporales. No utilizar credenciales de produccion.
 En PowerShell se asignan con $env:NOMBRE_VARIABLE = 'valor' antes de iniciar
 el servidor. El proceso Apache hereda esas variables. No guardes comandos
 con contrasenas en scripts compartidos ni en archivos versionados.
@@ -113,7 +109,9 @@ Para construir la imagen Docker desde la raiz del proyecto, ejecutar
 docker build -f Complementos\Dockerfile .
 
 Para validar sin datos reales: php Complementos\tests\anfitrion.php y
-php tests\consultas.php, desde la raiz del proyecto. Las pruebas de GESTALO
+php tests\consultas.php, desde la raiz del proyecto. Esta ultima requiere
+un MySQL 8.4 aislado; consulta sus variables en Modulos/GESTALO/README.txt.
+Las pruebas de GESTALO
 se mantienen fuera de la carpeta del modulo que se copia al anfitrion.
 El inicio de sesion autentica
 cuentas existentes de la base empresas; no crea usuarios. Las pruebas

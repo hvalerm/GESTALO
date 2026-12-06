@@ -9,7 +9,7 @@ function comprobar(bool $condicion, string $mensaje): void
     }
 }
 
-$pdo = crearBaseTemporalVistaPrevia();
+$pdo = crearBaseTemporalPrueba();
 $pdo->exec('INSERT INTO empresas VALUES (1), (2)');
 $pdo->exec("INSERT INTO inmuebles (idInmueble, idEmpresa, nombreInmueble, zonaHoraria, habilitado, eliminado) VALUES
     (1, 1, 'Casa A', 'America/Lima', 1, 0), (2, 1, 'Casa deshabilitada', 'America/Lima', 0, 0),
