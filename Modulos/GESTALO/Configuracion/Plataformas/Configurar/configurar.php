@@ -27,26 +27,37 @@ $colaPlataformas = is_array($_SESSION['gestalo_configuracion_plataformas'][$idEm
     ? $_SESSION['gestalo_configuracion_plataformas'][$idEmpresa]
     : [];
 
-if ($flujoActivo && ($_GET['omitir'] ?? null) === '1') {
-    $colaPlataformas = array_values(array_filter(
-        $colaPlataformas,
-        static fn($id): bool => (int) $id !== (int) ($_GET['idPlataforma'] ?? 0)
-    ));
-    $_SESSION['gestalo_configuracion_plataformas'][$idEmpresa] = $colaPlataformas;
+function gestaloAvanzarConfiguracionPlataformas(int $idEmpresa, int $idPlataforma, bool $embed): void
+{
+    $cola = $_SESSION['gestalo_configuracion_plataformas'][$idEmpresa] ?? [];
+    if (!$cola || (int) $cola[0] !== $idPlataforma) {
+        throw new DomainException('El recorrido de configuración cambió. Vuelve a iniciarlo.');
+    }
+    array_shift($cola);
     $parametros = ['empresa' => $idEmpresa];
-    if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
-    if ($colaPlataformas) {
-        $parametros['idPlataforma'] = (int) $colaPlataformas[0];
+    if ($embed) $parametros['embed'] = '1';
+    if ($cola) {
+        $_SESSION['gestalo_configuracion_plataformas'][$idEmpresa] = $cola;
+        $parametros['idPlataforma'] = (int) $cola[0];
         $parametros['flujo'] = '1';
         header('Location: configurar.php?' . http_build_query($parametros), true, 303);
     } else {
+        $origen = $_SESSION['gestalo_origen_configuracion_plataformas'][$idEmpresa] ?? 'elegir';
         unset($_SESSION['gestalo_configuracion_plataformas'][$idEmpresa]);
-        $_SESSION['gestalo_plataformas'][$idEmpresa] = 'Las plataformas quedaron guardadas. Puedes configurarlas después desde este acceso.';
-        header('Location: ../Elegir/elegir.php?' . http_build_query($parametros), true, 303);
+        unset($_SESSION['gestalo_origen_configuracion_plataformas'][$idEmpresa]);
+        $mensajeFinal = 'Recorrido finalizado. Puedes configurar las plataformas pendientes cuando quieras.';
+        if ($origen === 'configurar') {
+            $_SESSION['gestalo_configuracion_plataforma'][$idEmpresa] = $mensajeFinal;
+            header('Location: configurar.php?' . http_build_query($parametros), true, 303);
+        } else {
+            $_SESSION['gestalo_plataformas'][$idEmpresa] = $mensajeFinal;
+            header('Location: ../Elegir/elegir.php?' . http_build_query($parametros), true, 303);
+        }
     }
     exit;
 }
 
+$accion = $metodo === 'POST' && is_string($_POST['accion'] ?? null) ? $_POST['accion'] : '';
 $valorId = $metodo === 'POST' ? ($_POST['idPlataforma'] ?? null) : ($_GET['idPlataforma'] ?? null);
 $idPlataforma = $valorId === null ? null : filter_var($valorId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $opciones = [];
@@ -55,7 +66,7 @@ $soloLectura = false;
 $datos = [];
 $monedas = [];
 try {
-    if ($error === '' && ($idPlataforma === false || ($metodo === 'POST' && $idPlataforma === null))) {
+    if ($error === '' && ($idPlataforma === false || ($metodo === 'POST' && $idPlataforma === null && $accion !== 'pendientes'))) {
         throw new InvalidArgumentException('Selecciona una plataforma válida.');
     }
     if ($metodo === 'POST' && $error === ''
@@ -63,8 +74,27 @@ try {
         http_response_code(403);
         $error = 'Solicitud no válida. Recarga la página e inténtalo de nuevo.';
     }
+    if ($error === '' && $accion === 'omitir' && $flujoActivo && $idPlataforma !== null && $idPlataforma !== false) {
+        gestaloAvanzarConfiguracionPlataformas($idEmpresa, $idPlataforma, ($_GET['embed'] ?? null) === '1');
+    }
     $pdo = getGestaloPDO();
     $opciones = gestaloPlataformasHabilitadas($pdo, $idEmpresa);
+    if ($error === '' && $accion === 'pendientes') {
+        $pendientes = gestaloPlataformasConfiguracionPendiente($pdo, $idEmpresa, $opciones);
+        if ($pendientes) {
+            $_SESSION['gestalo_configuracion_plataformas'][$idEmpresa] = $pendientes;
+            $_SESSION['gestalo_origen_configuracion_plataformas'][$idEmpresa] = 'configurar';
+            $parametros = ['empresa' => $idEmpresa, 'idPlataforma' => $pendientes[0], 'flujo' => '1'];
+            if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
+            header('Location: configurar.php?' . http_build_query($parametros), true, 303);
+            exit;
+        }
+        $mensaje = 'No hay plataformas pendientes de configuración.';
+    }
+    if ($error === '' && $flujoActivo && ($idPlataforma === null || !$colaPlataformas
+        || (int) $colaPlataformas[0] !== $idPlataforma)) {
+        throw new DomainException('El recorrido de configuración cambió. Vuelve a iniciarlo.');
+    }
     if ($error === '' && $idPlataforma !== null && $idPlataforma !== false) {
         $actual = gestaloDatosConfiguracionPlataforma($pdo, $idEmpresa, $idPlataforma);
         $soloLectura = gestaloEsPlataformaDirecta($actual['plataforma']['nombrePlataforma']);
@@ -84,23 +114,8 @@ try {
                 $parametros = ['empresa' => $idEmpresa, 'idPlataforma' => $idPlataforma];
                 if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
                 if ($flujoActivo) {
-                    $colaPlataformas = array_values(array_filter(
-                        $colaPlataformas,
-                        static fn($id): bool => (int) $id !== $idPlataforma
-                    ));
-                    $_SESSION['gestalo_configuracion_plataformas'][$idEmpresa] = $colaPlataformas;
-                    if ($colaPlataformas) {
-                        $parametros = ['empresa' => $idEmpresa, 'idPlataforma' => (int) $colaPlataformas[0], 'flujo' => '1'];
-                        if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
-                        header('Location: configurar.php?' . http_build_query($parametros), true, 303);
-                    } else {
-                        unset($_SESSION['gestalo_configuracion_plataformas'][$idEmpresa]);
-                        $_SESSION['gestalo_plataformas'][$idEmpresa] = 'Tus plataformas quedaron configuradas. ¡Todo listo para comenzar!';
-                        $parametros = ['empresa' => $idEmpresa];
-                        if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
-                        header('Location: ../Elegir/elegir.php?' . http_build_query($parametros), true, 303);
-                    }
-                    exit;
+                    unset($_SESSION['gestalo_configuracion_plataforma'][$idEmpresa]);
+                    gestaloAvanzarConfiguracionPlataformas($idEmpresa, $idPlataforma, ($_GET['embed'] ?? null) === '1');
                 }
                 header('Location: configurar.php?' . http_build_query($parametros), true, 303);
                 exit;
@@ -113,7 +128,17 @@ try {
 } catch (DomainException $e) {
     http_response_code(409);
     $error = $e->getMessage();
-} catch (PDOException | RuntimeException $e) {
+} catch (PDOException $e) {
+    error_log('GESTALO: no se pudo cargar o guardar la configuración de plataforma: ' . $e->getMessage());
+    if (($e->errorInfo[1] ?? null) === 3819 && str_contains($e->getMessage(), 'chk_configuracion_modalidad')
+        && ($datos['modalidadCobro'] ?? '') === 'suscripcion' && ($datos['vigenteDesde'] ?? '') === '') {
+        http_response_code(409);
+        $error = 'La base de datos aún exige una fecha de inicio para las suscripciones. Contacta al administrador para actualizar esta restricción.';
+    } else {
+        http_response_code(503);
+        $error = 'No se pudo cargar o guardar la configuración. Inténtalo más tarde.';
+    }
+} catch (RuntimeException $e) {
     error_log('GESTALO: no se pudo cargar o guardar la configuración de plataforma: ' . $e->getMessage());
     http_response_code(503);
     $error = 'No se pudo cargar o guardar la configuración. Inténtalo más tarde.';
@@ -140,8 +165,10 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
         button { margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         .error { margin-top: 18px; padding: 12px; border-radius: 7px; background: #fff0ef; color: #8c241d; }
         fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-        .gestalo-flujo-superior { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-        .gestalo-omitir { flex-shrink: 0; margin: 0; padding: 9px 13px; border-radius: 7px; background: #526977; color: #fff; font-weight: 700; text-decoration: none; }
+        .gestalo-flujo-superior { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; }
+        .gestalo-flujo-superior h1 { margin: 0; }
+        .gestalo-flujo-superior button { margin: 0; }
+        .gestalo-flujo-superior .gestalo-omitir { background: #526977; }
         .gestalo-mensaje-bienvenida { margin: 18px 0; padding: 16px 18px; border: 1px solid #b8d9e8; border-radius: 10px; background: linear-gradient(135deg, #edf8fc, #f7fbef); color: #184a60; font-size: 1.05em; line-height: 1.5; }
         .gestalo-mensaje-bienvenida strong { display: block; margin-bottom: 4px; color: #236d8e; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
@@ -151,12 +178,20 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
     <div class="gestalo-flujo-superior">
         <h1>Configurar plataforma</h1>
-        <?php if ($flujoActivo && $idPlataforma !== null): ?>
-            <?php
-            $omitirParametros = ['empresa' => $idEmpresa, 'idPlataforma' => $idPlataforma, 'flujo' => '1', 'omitir' => '1'];
-            if (($_GET['embed'] ?? null) === '1') $omitirParametros['embed'] = '1';
-            ?>
-            <a class="gestalo-omitir" href="configurar.php?<?= $h(http_build_query($omitirParametros)) ?>">Omitir por ahora</a>
+        <?php if ($flujoActivo && $idPlataforma !== null && $idPlataforma !== false): ?>
+            <form method="post">
+                <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+                <input type="hidden" name="idPlataforma" value="<?= $h($idPlataforma) ?>">
+                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                <input type="hidden" name="flujo" value="1">
+                <button class="gestalo-omitir" type="submit" name="accion" value="omitir">Omitir por ahora</button>
+            </form>
+        <?php elseif (!$flujoActivo): ?>
+            <form method="post">
+                <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
+                <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+                <button type="submit" name="accion" value="pendientes">Configurar plataformas pendientes</button>
+            </form>
         <?php endif; ?>
     </div>
     <?php if ($flujoActivo): ?>
@@ -164,6 +199,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
     <?php endif; ?>
     <p class="contexto-empresa">Configurando plataformas de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+    <?php if (!$flujoActivo): ?>
     <form method="get">
         <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
         <?php if (($_GET['embed'] ?? null) === '1'): ?><input type="hidden" name="embed" value="1"><?php endif; ?>
@@ -176,6 +212,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
         </select>
         <noscript><button type="submit">Cargar plataforma</button></noscript>
     </form>
+    <?php endif; ?>
     <?php if ($actual !== null): ?>
         <h2><?= $h($actual['plataforma']['nombrePlataforma']) ?></h2>
         <?php if ($soloLectura): ?>
@@ -229,13 +266,16 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
                     <?php endforeach; ?>
                 </select>
                 <label for="referenciaPagoExterna">Referencia de pago externa (opcional)</label>
-                <input id="referenciaPagoExterna" name="referenciaPagoExterna" type="text" maxlength="120" value="<?= $h($valor('referenciaPagoExterna')) ?>" aria-describedby="ayuda-referencia">
-                <p id="ayuda-referencia">Solo identificadores externos; no ingreses números de tarjeta ni CVV.</p>
+                <input id="referenciaPagoExterna" name="referenciaPagoExterna" type="text" maxlength="120" placeholder="Ej.: REF-123456" value="<?= $h($valor('referenciaPagoExterna')) ?>" aria-describedby="ayuda-referencia">
+                <p id="ayuda-referencia">Identificador proporcionado por la plataforma para reconocer tu acuerdo o autorización de pago. Es solo informativo y no realiza pagos. No ingreses números de tarjeta ni CVV.</p>
             </div>
-            <label for="vigenteDesde">Vigente desde (obligatorio para suscripción)</label>
-            <input id="vigenteDesde" name="vigenteDesde" type="date" min="1000-01-01" value="<?= $h($valor('vigenteDesde')) ?>">
-            <label for="vigenteHasta">Vigente hasta</label>
-            <input id="vigenteHasta" name="vigenteHasta" type="date" min="1000-01-01" value="<?= $h($valor('vigenteHasta')) ?>">
+            <div id="campos-vigencia"<?= $valor('modalidadCobro') !== 'suscripcion' ? ' hidden' : '' ?>>
+                <label for="vigenteDesde">Vigente desde (opcional)</label>
+                <input id="vigenteDesde" name="vigenteDesde" type="date" min="1000-01-01" value="<?= $h($valor('vigenteDesde')) ?>">
+                <label for="vigenteHasta">Vigente hasta (opcional)</label>
+                <input id="vigenteHasta" name="vigenteHasta" type="date" min="1000-01-01" value="<?= $h($valor('vigenteHasta')) ?>">
+            </div>
+            <noscript><p>Para editar las fechas opcionales, guarda primero la modalidad Suscripción y vuelve a cargar la plataforma.</p></noscript>
             <label for="condiciones">Condiciones</label>
             <textarea id="condiciones" name="condiciones" maxlength="500"><?= $h($valor('condiciones')) ?></textarea>
             <button type="submit">Guardar configuración</button>
@@ -249,9 +289,11 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
 <script>
 (() => {
     const selectorPlataforma = document.getElementById('seleccionar-plataforma');
-    selectorPlataforma.addEventListener('change', () => {
-        if (selectorPlataforma.value !== '') selectorPlataforma.form.requestSubmit();
-    });
+    if (selectorPlataforma) {
+        selectorPlataforma.addEventListener('change', () => {
+            if (selectorPlataforma.value !== '') selectorPlataforma.form.requestSubmit();
+        });
+    }
     const modalidad = document.getElementById('modalidadCobro');
     if (!modalidad || modalidad.matches(':disabled')) return;
     const frecuencia = document.getElementById('frecuenciaCobro');
@@ -259,7 +301,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
     const montos = document.getElementById('campos-monto');
     const campoFrecuencia = document.getElementById('campo-frecuencia');
     const camposPago = document.getElementById('campos-pago');
-    const inicio = document.getElementById('vigenteDesde');
+    const camposVigencia = document.getElementById('campos-vigencia');
     const opciones = { porcentaje: ['por_reserva'], monto_fijo: ['por_reserva'], suscripcion: ['mensual', 'anual'], gratuito: [] };
     const actualizar = () => {
         const tipo = modalidad.value;
@@ -268,6 +310,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
         montos.hidden = tipo !== 'monto_fijo' && tipo !== 'suscripcion';
         campoFrecuencia.hidden = tipo === 'gratuito' || tipo === '';
         camposPago.hidden = tipo === 'gratuito' || tipo === '';
+        camposVigencia.hidden = tipo !== 'suscripcion';
         porcentajes.querySelectorAll('input').forEach(campo => { campo.disabled = porcentajes.hidden; campo.required = !porcentajes.hidden; });
         montos.querySelectorAll('input, select').forEach(campo => { campo.disabled = montos.hidden; campo.required = !montos.hidden; });
         frecuencia.disabled = campoFrecuencia.hidden;
@@ -280,7 +323,6 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
             }
         });
         if (!permitidas.includes(frecuencia.value)) frecuencia.value = permitidas.length === 1 ? permitidas[0] : '';
-        inicio.required = tipo === 'suscripcion';
     };
     modalidad.addEventListener('change', actualizar);
     actualizar();

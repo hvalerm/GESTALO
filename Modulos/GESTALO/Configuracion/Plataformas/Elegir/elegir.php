@@ -42,6 +42,7 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
                 }
                 if ($recientes) {
                     $_SESSION['gestalo_configuracion_plataformas'][$idEmpresa] = $recientes;
+                    unset($_SESSION['gestalo_origen_configuracion_plataformas'][$idEmpresa]);
                     $parametros['idPlataforma'] = $recientes[0];
                     $parametros['flujo'] = '1';
                     header('Location: ../Configurar/configurar.php?' . http_build_query($parametros), true, 303);
@@ -110,6 +111,9 @@ if ($error !== '') {
         legend { font-weight: 600; }
         .opcion { display: block; padding: 8px 0; overflow-wrap: anywhere; }
         .opcion[hidden] { display: none; }
+        .seleccion-general label { display: block; padding: 8px 0; font-weight: 700; }
+        .seleccion-general p { margin: 0 0 8px; font-size: .9em; }
+        .seleccion-general hr { border: 0; border-top: 1px solid #dce4e8; margin: 12px 0; }
         .filtro-etiqueta { display: block; margin: 0 0 7px; font-weight: 600; }
         .filtro-plataformas { display: flex; gap: 8px; margin-bottom: 18px; }
         .filtro-plataformas input { flex: 1; min-width: 0; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
@@ -148,6 +152,11 @@ if ($error !== '') {
             </div>
             <fieldset>
                 <legend>Plataformas disponibles</legend>
+                <div id="seleccion-general" class="seleccion-general" hidden>
+                    <label for="seleccionar-todas"><input id="seleccionar-todas" type="checkbox" aria-controls="lista-plataformas" aria-describedby="ayuda-seleccion-general">Seleccionar todas las plataformas</label>
+                    <p id="ayuda-seleccion-general">Incluye las plataformas ocultas por el filtro; Directo no se modifica. <span id="estado-seleccion-general" role="status"></span></p>
+                    <hr>
+                </div>
                 <div id="lista-plataformas">
                 <?php foreach ($plataformas as $plataforma): ?>
                     <label class="opcion">
@@ -168,8 +177,27 @@ if ($error !== '') {
     const filtroPlataformas = document.getElementById('filtro-plataformas');
     if (filtroPlataformas) {
         const opcionesPlataformas = Array.from(document.querySelectorAll('#lista-plataformas .opcion'));
+        const casillasEditables = Array.from(document.querySelectorAll('#lista-plataformas input[type="checkbox"]:not(:disabled)'));
+        const seleccionarTodas = document.getElementById('seleccionar-todas');
+        const estadoSeleccion = document.getElementById('estado-seleccion-general');
         const sinResultados = document.getElementById('sin-resultados-plataformas');
         const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+        const actualizarSeleccionGeneral = () => {
+            const seleccionadas = casillasEditables.filter(casilla => casilla.checked).length;
+            seleccionarTodas.disabled = casillasEditables.length === 0;
+            seleccionarTodas.checked = casillasEditables.length > 0 && seleccionadas === casillasEditables.length;
+            seleccionarTodas.indeterminate = seleccionadas > 0 && seleccionadas < casillasEditables.length;
+            estadoSeleccion.textContent = casillasEditables.length === 0 ? 'No hay plataformas modificables.'
+                : seleccionarTodas.checked ? 'Todas seleccionadas.'
+                : seleccionarTodas.indeterminate ? 'Selección parcial.' : 'Ninguna seleccionada.';
+        };
+        seleccionarTodas.addEventListener('change', () => {
+            casillasEditables.forEach(casilla => { casilla.checked = seleccionarTodas.checked; });
+            actualizarSeleccionGeneral();
+        });
+        casillasEditables.forEach(casilla => casilla.addEventListener('change', actualizarSeleccionGeneral));
+        actualizarSeleccionGeneral();
+        document.getElementById('seleccion-general').hidden = false;
         document.getElementById('controles-filtro').hidden = false;
         filtroPlataformas.addEventListener('input', () => {
             const texto = normalizar(filtroPlataformas.value.trim());

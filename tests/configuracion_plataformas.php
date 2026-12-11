@@ -51,6 +51,7 @@ $casos = [
     ['modalidadCobro' => 'suscripcion', 'monto' => '20.25', 'moneda' => 'PEN', 'frecuenciaCobro' => 'mensual', 'metodoPagoCargo' => 'cargo_automatico_tarjeta', 'referenciaPagoExterna' => 'ref-externa', 'vigenteDesde' => '2026-01-01'],
     ['modalidadCobro' => 'suscripcion', 'monto' => '20', 'moneda' => 'PEN', 'frecuenciaCobro' => 'anual', 'vigenteDesde' => '2026-01-01'],
     ['modalidadCobro' => 'monto_fijo', 'monto' => '0.01', 'moneda' => 'USD', 'frecuenciaCobro' => 'por_reserva'],
+    ['modalidadCobro' => 'suscripcion', 'monto' => '10', 'moneda' => 'PEN', 'frecuenciaCobro' => 'mensual'],
     ['modalidadCobro' => 'gratuito'],
 ];
 foreach ($casos as $caso) {
@@ -80,7 +81,6 @@ $invalidados = [
     ['modalidadCobro' => 'gratuito', 'referenciaPagoExterna' => 'ref'],
     ['modalidadCobro' => 'porcentaje', 'porcentaje' => '1', 'frecuenciaCobro' => 'por_reserva', 'metodoPagoCargo' => 'invalido'],
     ['modalidadCobro' => 'porcentaje', 'porcentaje' => '1', 'frecuenciaCobro' => 'por_reserva', 'referenciaPagoExterna' => str_repeat('á', 121)],
-    ['modalidadCobro' => 'suscripcion', 'monto' => '10', 'moneda' => 'PEN', 'frecuenciaCobro' => 'mensual'],
     ['modalidadCobro' => 'gratuito', 'vigenteDesde' => '2026-02-30'],
     ['modalidadCobro' => 'gratuito', 'vigenteDesde' => '2026-02-01', 'vigenteHasta' => '2026-01-01'],
     ['modalidadCobro' => 'gratuito', 'condiciones' => str_repeat('a', 501)],

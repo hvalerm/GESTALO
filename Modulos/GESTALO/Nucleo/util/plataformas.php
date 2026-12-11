@@ -121,6 +121,37 @@ function gestaloPlataformasHabilitadas(PDO $pdo, int $idEmpresa): array
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+function gestaloPlataformasConfiguracionPendiente(PDO $pdo, int $idEmpresa, array $plataformas): array
+{
+    $pendientes = [];
+    foreach ($plataformas as $plataforma) {
+        if (gestaloEsPlataformaDirecta($plataforma['nombrePlataforma'])) {
+            continue;
+        }
+        $id = (int) $plataforma['idPlataforma'];
+        try {
+            $configuracion = gestaloDatosConfiguracionPlataforma($pdo, $idEmpresa, $id)['configuracion'];
+        } catch (DomainException $e) {
+            throw new DomainException('Plataforma ' . $plataforma['nombrePlataforma'] . ': ' . $e->getMessage(), 0, $e);
+        }
+        if ($configuracion === null) {
+            $pendientes[] = $id;
+            continue;
+        }
+        foreach ($configuracion as $campo => $valor) {
+            if ($valor === null) {
+                $configuracion[$campo] = '';
+            }
+        }
+        try {
+            gestaloValidarConfiguracionPlataforma($configuracion);
+        } catch (InvalidArgumentException $e) {
+            $pendientes[] = $id;
+        }
+    }
+    return $pendientes;
+}
+
 function gestaloEsPlataformaDirecta(string $nombre): bool
 {
     return mb_strtolower(trim($nombre), 'UTF-8') === 'directo';
@@ -243,9 +274,6 @@ function gestaloValidarConfiguracionPlataforma(array $entrada): array
                 throw new InvalidArgumentException('La fecha de vigencia no es válida.');
             }
         }
-    }
-    if ($modalidad === 'suscripcion' && $datos['vigenteDesde'] === '') {
-        throw new InvalidArgumentException('La suscripción requiere una fecha de inicio.');
     }
     if ($datos['vigenteDesde'] !== '' && $datos['vigenteHasta'] !== '' && $datos['vigenteHasta'] < $datos['vigenteDesde']) {
         throw new InvalidArgumentException('La fecha final no puede ser anterior a la fecha de inicio.');

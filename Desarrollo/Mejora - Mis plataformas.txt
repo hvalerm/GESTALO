@@ -46,3 +46,56 @@ Estado actual:
 Pasos pendientes:
 - Ejecutar pruebas PHP y corregir cualquier fallo.
 - Verificar manualmente los enlaces y confirmar el avance real de la cola.
+
+Solicitud posterior:
+- Agregar en Configurar, junto al titulo, un boton para continuar la
+  configuracion de plataformas aun sin configurar o incompletas.
+- Se reviso el flujo existente: se guarda solo una configuracion validada y
+  Directo es de solo lectura. Se revisaran tambien registros preexistentes.
+- Se consideran pendientes las plataformas habilitadas distintas de Directo
+  sin configuracion o cuyos datos no superen la validacion actual; los campos
+  opcionales vacios no las hacen incompletas.
+- Se agrego el boton para iniciar el recorrido de pendientes y se reutilizo la
+  cola existente. El salto ahora utiliza POST con CSRF y el recorrido vuelve a
+  Configurar cuando se inicio desde alli.
+- Se actualizaron los README de GESTALO y Configuracion y se agrego una prueba
+  SQLite enfocada en la deteccion de plataformas pendientes.
+- Pruebas: sintaxis PHP, tests/plataformas_pendientes.php y git diff --check
+  correctos. En una copia aislada con SQLite y autenticacion simulada se probo
+  por HTTP el guardado con confirmacion, avance, omision, reanudacion, rechazo
+  por CSRF invalido y el caso sin pendientes. No se conecto a datos reales.
+- Sigue pendiente la prueba de integracion con MySQL de prueba: faltan las
+  variables GESTALO_TEST_DB_PORT, GESTALO_TEST_DB_USER y GESTALO_TEST_DB_PASS.
+- Se agrego un ejemplo de referencia externa en el placeholder del campo
+  Referencia de pago externa, sin cambiar su valor ni su validacion.
+- Validacion del placeholder: php -l y git diff --check correctos.
+- Consulta del usuario sobre las fechas de vigencia: se verifico que se
+  guardan y validan, que el inicio es obligatorio para suscripciones y que
+  actualmente el modulo no aplica automaticamente esas fechas a los cobros.
+- Nueva solicitud: mostrar ambas fechas solo para suscripcion y marcarlas como
+  opcionales. Se conservaran las fechas ya guardadas al ocultar los campos.
+- Se adapto el formulario y la confirmacion a la modalidad, se retiro la
+  obligatoriedad en servidor y se actualizaron README y pruebas relacionadas.
+  La validacion del orden de fechas se mantiene cuando se indican ambas.
+- Bloqueo: el SQL oficial mantiene chk_configuracion_modalidad, que exige
+  vigenteDesde para suscripciones. El responsable del esquema debe modificar
+  esa restriccion; este agente no tiene permiso para cambiar tablas. La pagina
+  informa el bloqueo si MySQL rechaza el guardado por dicha restriccion.
+- Validaciones: php -l, git diff --check y tests/plataformas_pendientes.php
+  correctos. En navegador se verifico, con JavaScript real en una pagina
+  aislada, la visibilidad por modalidad, la opcionalidad y la conservacion de
+  valores. No se probo la escritura MySQL por falta de base aislada.
+- Consulta del usuario: la referencia de pago externa es un identificador
+  externo opcional; no se deben ingresar numeros de tarjeta ni CVV.
+- Se aclaro en el formulario que la referencia identifica el acuerdo o
+  autorizacion de pago, es informativa y no ejecuta pagos.
+- Validacion del texto: php -l y git diff --check correctos.
+- Nueva solicitud: agregar al inicio de Plataformas disponibles un selector
+  general en negrita con separador y estados ninguna, parcial y todas.
+- La seleccion general incluira opciones ocultas por el filtro y respetara
+  Directo, cuya casilla no se puede modificar.
+- Se agrego el selector general con estado parcial y separador; se actualizaron
+  los README. Sin JavaScript se mantiene la seleccion individual existente.
+- Validaciones: php -l y git diff --check correctos. En navegador con HTML y
+  JavaScript reales aislados se verificaron los tres estados, filtro con
+  opciones ocultas, proteccion de Directo y ausencia de opciones modificables.

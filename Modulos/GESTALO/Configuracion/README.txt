@@ -132,27 +132,44 @@ El catalogo global no se edita desde este acceso.
 El filtro de texto busca por nombre sin distinguir mayusculas ni acentos;
 el tacho SVG lo limpia sin cambiar las casillas seleccionadas. Las opciones
 ocultas conservan su seleccion al guardar. Sin JavaScript se muestra el
-catalogo completo sin el control de filtro.
+catalogo completo sin los controles de filtro y seleccion general.
+La casilla general muestra seleccion ninguna, parcial o total y permite marcar
+o desmarcar todas las plataformas modificables, incluidas las ocultas por el
+filtro. Directo no participa ni cambia. Si no hay opciones modificables, la
+casilla general queda deshabilitada.
 Los botones Guardar plataformas sobre el filtro y bajo el listado envian
 el mismo formulario y requieren la misma confirmacion.
 En Elegir, Directo aparece con su estado actual y su casilla deshabilitada.
 Guardar otras plataformas conserva ese estado, aunque la casilla deshabilitada
 no se envie; el servidor rechaza intentos de incluir Directo en la seleccion.
-Cuando Guardar habilita plataformas por primera vez, el acceso inicia una cola
+Cuando Guardar habilita plataformas que estaban deshabilitadas, el acceso inicia una cola
 de configuracion. Redirige secuencialmente a Configurar con cada plataforma
 recién habilitada, sin incluir Directo ni plataformas que ya estaban
 habilitadas. Configurar carga los datos existentes si los hay y ofrece la
 esquina superior derecha "Omitir por ahora". Guardar u omitir avanza a la
 siguiente plataforma y presenta un mensaje positivo sobre que las elecciones
 ya quedaron guardadas.
+El boton Configurar plataformas pendientes inicia desde Configurar el mismo
+recorrido para plataformas habilitadas sin configuracion o con datos que no
+cumplen la validacion actual, excluyendo Directo. Una configuracion valida no
+es incompleta por tener campos opcionales vacios. Se cargan los datos previos,
+se puede omitir cada plataforma y al terminar se vuelve a Configurar. Si no
+hay pendientes se informa sin iniciar el recorrido. Los registros duplicados
+requieren intervencion administrativa y se informa el error.
 
 Mis plataformas > Configurar permite seleccionar una plataforma habilitada
 de la empresa y crear o editar su unica configuracion de cobro. Porcentaje
 requiere valor mayor que cero y hasta 100, con hasta cuatro decimales;
 monto fijo y suscripcion requieren monto positivo y moneda. Porcentaje y
-monto fijo admiten frecuencia por reserva; suscripcion solo mensual o anual
-y requiere fecha de inicio. Gratuito no admite importe ni frecuencia.
-Las fechas y condiciones son editables, con fecha final no anterior al inicio.
+monto fijo admiten frecuencia por reserva; suscripcion solo mensual o anual.
+Gratuito no admite importe ni frecuencia. Las fechas de vigencia se muestran
+solo para suscripcion y ambas son opcionales; si se indican ambas, la fecha
+final no puede ser anterior al inicio. Al ocultarlas se conservan los valores.
+Sin JavaScript, para editar las fechas primero se guarda la modalidad
+suscripcion y se vuelve a cargar la plataforma. Las condiciones son editables.
+El SQL de referencia aun exige vigenteDesde en suscripciones mediante
+chk_configuracion_modalidad; el responsable del esquema debe actualizar esa
+restriccion para permitir guardar suscripciones sin fecha de inicio.
 La pagina adapta los campos a la modalidad y el servidor vuelve a validar.
 Metodo de pago del cargo y referencia de pago externa son opcionales para
 modalidades de pago; gratuito no admite ninguno. La referencia admite hasta

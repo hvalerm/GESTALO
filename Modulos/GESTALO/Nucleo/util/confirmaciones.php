@@ -169,6 +169,9 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 ['etiqueta' => 'Plataforma', 'nuevo' => $actual['plataforma']['nombrePlataforma']],
             ];
             foreach ($etiquetas as $campo => $etiqueta) {
+                if (in_array($campo, ['vigenteDesde', 'vigenteHasta'], true) && $configuracion['modalidadCobro'] !== 'suscripcion') {
+                    continue;
+                }
                 $detalle = ['etiqueta' => $etiqueta, 'nuevo' => $configuracion[$campo] ?? 'No aplica'];
                 if ($actual['configuracion'] !== null) {
                     $detalle['anterior'] = $actual['configuracion'][$campo] ?? 'No aplica';
