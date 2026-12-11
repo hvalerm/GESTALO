@@ -168,13 +168,20 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
                 ['etiqueta' => 'Plataforma', 'nuevo' => $actual['plataforma']['nombrePlataforma']],
             ];
+            $camposModalidad = [
+                'porcentaje' => ['porcentaje', 'frecuenciaCobro', 'metodoPagoCargo', 'referenciaPagoExterna'],
+                'monto_fijo' => ['monto', 'moneda', 'frecuenciaCobro', 'metodoPagoCargo', 'referenciaPagoExterna'],
+                'suscripcion' => ['monto', 'moneda', 'frecuenciaCobro', 'metodoPagoCargo', 'referenciaPagoExterna', 'vigenteDesde', 'vigenteHasta'],
+                'gratuito' => [],
+            ];
+            $camposVisibles = ['modalidadCobro', 'condiciones', ...$camposModalidad[$configuracion['modalidadCobro']]];
             foreach ($etiquetas as $campo => $etiqueta) {
-                if (in_array($campo, ['vigenteDesde', 'vigenteHasta'], true) && $configuracion['modalidadCobro'] !== 'suscripcion') {
+                if (!in_array($campo, $camposVisibles, true)) {
                     continue;
                 }
-                $detalle = ['etiqueta' => $etiqueta, 'nuevo' => $configuracion[$campo] ?? 'No aplica'];
+                $detalle = ['etiqueta' => $etiqueta, 'nuevo' => $configuracion[$campo] ?? 'No especificado'];
                 if ($actual['configuracion'] !== null) {
-                    $detalle['anterior'] = $actual['configuracion'][$campo] ?? 'No aplica';
+                    $detalle['anterior'] = $actual['configuracion'][$campo] ?? 'No especificado';
                 }
                 if ($campo === 'metodoPagoCargo') {
                     $metodos = gestaloMetodosPagoCargo();

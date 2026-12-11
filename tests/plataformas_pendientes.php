@@ -58,6 +58,31 @@ $detalles = array_column($confirmacion['detalles'], 'etiqueta');
 comprobarPendientes(!in_array('Vigente desde', $detalles, true) && !in_array('Vigente hasta', $detalles, true)
     && $confirmacion['datos']['vigenteDesde'] === '2026-01-01',
     'Las fechas ocultas deben conservarse sin mostrarse para otras modalidades.');
+$casosModalidad = [
+    [['modalidadCobro' => 'gratuito'], ['Empresa', 'Plataforma', 'Modalidad de cobro', 'Condiciones']],
+    [['modalidadCobro' => 'porcentaje', 'porcentaje' => '10', 'frecuenciaCobro' => 'por_reserva'],
+        ['Empresa', 'Plataforma', 'Modalidad de cobro', 'Porcentaje', 'Frecuencia de cobro', 'Método de pago del cargo', 'Referencia de pago externa', 'Condiciones']],
+    [['modalidadCobro' => 'monto_fijo', 'monto' => '20', 'moneda' => 'PEN', 'frecuenciaCobro' => 'por_reserva'],
+        ['Empresa', 'Plataforma', 'Modalidad de cobro', 'Monto', 'Moneda', 'Frecuencia de cobro', 'Método de pago del cargo', 'Referencia de pago externa', 'Condiciones']],
+    [$suscripcion,
+        ['Empresa', 'Plataforma', 'Modalidad de cobro', 'Monto', 'Moneda', 'Frecuencia de cobro', 'Método de pago del cargo', 'Referencia de pago externa', 'Vigente desde', 'Vigente hasta', 'Condiciones']],
+];
+foreach ($casosModalidad as [$entrada, $etiquetasEsperadas]) {
+    $_POST = $entrada + ['idPlataforma' => '1'];
+    $detalles = gestaloDatosConfirmacion($pdo, 'plataforma_configurar', 1, 'Empresa')['detalles'];
+    comprobarPendientes(array_column($detalles, 'etiqueta') === $etiquetasEsperadas,
+        'La confirmación incluye campos que no corresponden a la modalidad elegida.');
+    foreach ($detalles as $detalle) {
+        comprobarPendientes(($detalle['nuevo'] ?? '') !== 'No aplica' && ($detalle['anterior'] ?? '') !== 'No aplica',
+            'Un campo aplicable vacío no debe mostrarse como No aplica.');
+    }
+}
+$pdo->exec("UPDATE vw_gestalo_empresas_plataformas_configuracion SET modalidadCobro = 'porcentaje', porcentaje = '10', frecuenciaCobro = 'por_reserva', referenciaPagoExterna = 'AUT-ANTERIOR' WHERE idConfiguracion = 3");
+$_POST = ['idPlataforma' => '1', 'modalidadCobro' => 'porcentaje', 'porcentaje' => '10', 'frecuenciaCobro' => 'por_reserva'];
+$detalles = array_column(gestaloDatosConfirmacion($pdo, 'plataforma_configurar', 1, 'Empresa')['detalles'], null, 'etiqueta');
+comprobarPendientes($detalles['Referencia de pago externa']['anterior'] === 'AUT-ANTERIOR'
+    && $detalles['Referencia de pago externa']['nuevo'] === 'No especificado',
+    'La confirmación debe mostrar cuando se elimina un dato opcional aplicable.');
 $pdo->exec("INSERT INTO vw_gestalo_empresas_plataformas_configuracion
     (idConfiguracion, idEmpresa, idPlataforma, modalidadCobro) VALUES (4,1,2,'gratuito')");
 try {

@@ -131,9 +131,12 @@ validar la seleccion y los datos confirmados en una transaccion con bloqueo.
 El catalogo global no se edita desde este acceso.
 El boton Cargar seleccion guardada, arriba a la derecha de Plataformas
 disponibles, pide confirmacion antes de descartar
-los cambios de casillas sin guardar y volver a cargar la seleccion de la
-empresa. Cancelar conserva las casillas y el filtro; confirmar no escribe en
-la base de datos. El boton y el popup tambien funcionan sin JavaScript.
+los cambios de casillas sin guardar. Con JavaScript restaura en el navegador la
+seleccion guardada al cargar la pagina, sin solicitudes ni nueva consulta a la
+base. Si otra sesion hace cambios, hay que actualizar la pagina para verlos.
+Cancelar conserva las casillas y el filtro; confirmar tampoco modifica el
+filtro. Sin JavaScript se utiliza el popup del servidor y se consulta de nuevo
+la base al confirmar.
 El filtro de texto busca por nombre sin distinguir mayusculas ni acentos;
 el tacho SVG lo limpia sin cambiar las casillas seleccionadas. Las opciones
 ocultas conservan su seleccion al guardar. Sin JavaScript se muestra el
@@ -182,6 +185,8 @@ modalidades de pago; gratuito no admite ninguno. La referencia admite hasta
 de tarjeta ni CVV. Sin JavaScript se deben vaciar ambos al elegir gratuito.
 Se cargan, confirman y guardan con los demas datos, incluidos en la
 comprobacion de cambios concurrentes.
+La confirmacion muestra solo los campos que corresponden a la modalidad
+seleccionada; los datos opcionales vacios se indican como No especificado.
 Guardar requiere confirmacion, transaccion y comprobacion del estado bajo
 bloqueo. Si hay multiples configuraciones existentes se rechaza la edicion
 y se solicita intervencion administrativa, sin borrar datos.

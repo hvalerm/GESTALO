@@ -46,6 +46,9 @@ Estado actual:
 Pasos pendientes:
 - Ejecutar pruebas PHP y corregir cualquier fallo.
 - Verificar manualmente los enlaces y confirmar el avance real de la cola.
+- Evaluar como reducir la carga del servidor trasladando al navegador tareas
+  adecuadas, tomando como ejemplo Cargar seleccion guardada. Mantener las
+  validaciones y autorizaciones necesarias en el servidor.
 
 Solicitud posterior:
 - Agregar en Configurar, junto al titulo, un boton para continuar la
@@ -115,3 +118,27 @@ Solicitud posterior:
 - Validaciones: php -l, tests/plataformas_recargar.php y git diff --check
   correctos. En navegador se verifico la posicion en escritorio y que la
   cabecera no desborde en movil, usando HTML y estilos aislados del formulario.
+- Consulta del usuario: Cargar seleccion guardada consulta la base para mostrar
+  y verificar la seleccion guardada; al aceptar recarga la pagina. No guarda
+  cambios en las plataformas.
+- Nueva solicitud: conservar temporalmente en el navegador la seleccion
+  guardada al cargar Elegir y restaurarla con confirmacion sin consultar de
+  nuevo la base. Sin JavaScript se mantendra la alternativa del servidor.
+- Se implemento el popup local con la copia de las casillas guardadas; al
+  aceptar o cancelar se conserva el filtro y se respeta Directo. El popup
+  advierte que se debe actualizar la pagina para ver cambios de otra sesion.
+  Los README se actualizaron.
+- Validaciones: php -l, git diff --check y pruebas SQLite de recarga y
+  plataformas pendientes correctas. En navegador con base SQLite aislada se
+  verifico que aceptar y cancelar generan cero solicitudes, conservan el
+  filtro y Directo y restauran el estado guardado, incluso tras cancelar un
+  guardado. Se verifico por HTTP la alternativa sin JavaScript.
+- Consulta del usuario sobre ejemplos de referencia de pago: puede registrarse
+  un identificador externo del acuerdo, mandato o autorizacion de cobro.
+- Nueva solicitud: en la confirmacion de Configurar, ocultar los campos que no
+  corresponden a la modalidad elegida, en lugar de mostrarlos como No aplica.
+- La confirmacion ahora limita sus campos segun modalidad y muestra como No
+  especificado los opcionales aplicables vacios. Se conserva la comparacion
+  cuando se elimina un dato opcional de la modalidad seleccionada.
+- Validaciones: sintaxis PHP, pruebas SQLite de las cuatro modalidades y
+  recarga de plataformas, y git diff --check correctos.

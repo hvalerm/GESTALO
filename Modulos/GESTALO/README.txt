@@ -88,7 +88,9 @@ del catalogo para la empresa y desmarcarlas posteriormente. El cambio se
 confirma y guarda atomicamente; desmarcar conserva el vinculo deshabilitado.
 El filtro por nombre y su tacho SVG no modifican las plataformas seleccionadas.
 El boton Cargar seleccion guardada permite descartar los cambios de casillas
-tras confirmarlos; cancelar conserva la seleccion y el filtro.
+tras confirmarlos; con JavaScript restaura la seleccion cargada en el navegador,
+sin nueva consulta a la base. Cancelar conserva la seleccion y el filtro.
+Sin JavaScript, la confirmacion y recarga pasan por el servidor.
 La casilla general muestra el estado total o parcial y marca o desmarca todas
 las plataformas modificables, incluso las ocultas por el filtro, excepto Directo.
 Al guardar, las plataformas que estaban deshabilitadas forman una cola de
