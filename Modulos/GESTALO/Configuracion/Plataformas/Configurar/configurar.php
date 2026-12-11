@@ -65,6 +65,7 @@ $actual = null;
 $soloLectura = false;
 $datos = [];
 $monedas = [];
+$pendientes = [];
 try {
     if ($error === '' && ($idPlataforma === false || ($metodo === 'POST' && $idPlataforma === null && $accion !== 'pendientes'))) {
         throw new InvalidArgumentException('Selecciona una plataforma válida.');
@@ -79,8 +80,10 @@ try {
     }
     $pdo = getGestaloPDO();
     $opciones = gestaloPlataformasHabilitadas($pdo, $idEmpresa);
-    if ($error === '' && $accion === 'pendientes') {
+    if ($error === '' && !$flujoActivo) {
         $pendientes = gestaloPlataformasConfiguracionPendiente($pdo, $idEmpresa, $opciones);
+    }
+    if ($error === '' && $accion === 'pendientes' && !$flujoActivo) {
         if ($pendientes) {
             $_SESSION['gestalo_configuracion_plataformas'][$idEmpresa] = $pendientes;
             $_SESSION['gestalo_origen_configuracion_plataformas'][$idEmpresa] = 'configurar';
@@ -107,7 +110,7 @@ try {
         }
         if ($metodo === 'POST' && !$confirmacion['cancelada']) {
             gestaloExigirPlataformaConfigurable($actual['plataforma']);
-            if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'plataforma_configurar', $idEmpresa, $empresa['nombre_empresa'])) {
+            if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'plataforma_configurar', $idEmpresa, $empresa['nombre_empresa'], $actual)) {
                 gestaloGuardarConfiguracionPlataforma($pdo, $idEmpresa, $idPlataforma, $_POST, $confirmacion['antes']);
                 $_SESSION['gestalo_configuracion_plataforma'][$idEmpresa] = $confirmacion['sinCambios']
                     ? 'No hay cambios que guardar.' : 'La configuración se guardó correctamente.';
@@ -186,7 +189,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
                 <input type="hidden" name="flujo" value="1">
                 <button class="gestalo-omitir" type="submit" name="accion" value="omitir">Omitir por ahora</button>
             </form>
-        <?php elseif (!$flujoActivo): ?>
+        <?php elseif (!$flujoActivo && $pendientes): ?>
             <form method="post">
                 <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
                 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
@@ -214,6 +217,11 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
     </form>
     <?php endif; ?>
     <?php if ($actual !== null): ?>
+        <?php
+        $nombrePlataforma = $actual['plataforma']['nombrePlataforma'];
+        $ejemplosReferencia = 'Ej1: factura de ' . $nombrePlataforma . ' 123 | Ej2: pago de '
+            . $nombrePlataforma . ' 456 | Ej3: transferencia 789';
+        ?>
         <h2><?= $h($actual['plataforma']['nombrePlataforma']) ?></h2>
         <?php if ($soloLectura): ?>
             <p>La configuración de Directo es de solo lectura.</p>
@@ -266,8 +274,9 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
                     <?php endforeach; ?>
                 </select>
                 <label for="referenciaPagoExterna">Referencia de pago externa (opcional)</label>
-                <input id="referenciaPagoExterna" name="referenciaPagoExterna" type="text" maxlength="120" placeholder="Ej.: REF-123456" value="<?= $h($valor('referenciaPagoExterna')) ?>" aria-describedby="ayuda-referencia">
-                <p id="ayuda-referencia">Identificador proporcionado por la plataforma para reconocer tu acuerdo o autorización de pago. Es solo informativo y no realiza pagos. No ingreses números de tarjeta ni CVV.</p>
+                <input id="referenciaPagoExterna" name="referenciaPagoExterna" type="text" maxlength="120" placeholder="<?= $h($ejemplosReferencia) ?>" value="<?= $h($valor('referenciaPagoExterna')) ?>" aria-describedby="ayuda-referencia ejemplos-referencia">
+                <p id="ayuda-referencia">Identificador de un acuerdo, factura o pago asociado a la plataforma. Es solo informativo y no realiza pagos. No ingreses números de tarjeta ni CVV.</p>
+                <p id="ejemplos-referencia">Ejemplos ficticios, no formatos oficiales: <?= $h($ejemplosReferencia) ?>.</p>
             </div>
             <div id="campos-vigencia"<?= $valor('modalidadCobro') !== 'suscripcion' ? ' hidden' : '' ?>>
                 <label for="vigenteDesde">Vigente desde (opcional)</label>
@@ -288,44 +297,124 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
 <script>
 (() => {
-    const selectorPlataforma = document.getElementById('seleccionar-plataforma');
-    if (selectorPlataforma) {
-        selectorPlataforma.addEventListener('change', () => {
-            if (selectorPlataforma.value !== '') selectorPlataforma.form.requestSubmit();
-        });
-    }
-    const modalidad = document.getElementById('modalidadCobro');
-    if (!modalidad || modalidad.matches(':disabled')) return;
-    const frecuencia = document.getElementById('frecuenciaCobro');
-    const porcentajes = document.getElementById('campo-porcentaje');
-    const montos = document.getElementById('campos-monto');
-    const campoFrecuencia = document.getElementById('campo-frecuencia');
-    const camposPago = document.getElementById('campos-pago');
-    const camposVigencia = document.getElementById('campos-vigencia');
-    const opciones = { porcentaje: ['por_reserva'], monto_fijo: ['por_reserva'], suscripcion: ['mensual', 'anual'], gratuito: [] };
-    const actualizar = () => {
-        const tipo = modalidad.value;
-        const permitidas = opciones[tipo] || [];
-        porcentajes.hidden = tipo !== 'porcentaje';
-        montos.hidden = tipo !== 'monto_fijo' && tipo !== 'suscripcion';
-        campoFrecuencia.hidden = tipo === 'gratuito' || tipo === '';
-        camposPago.hidden = tipo === 'gratuito' || tipo === '';
-        camposVigencia.hidden = tipo !== 'suscripcion';
-        porcentajes.querySelectorAll('input').forEach(campo => { campo.disabled = porcentajes.hidden; campo.required = !porcentajes.hidden; });
-        montos.querySelectorAll('input, select').forEach(campo => { campo.disabled = montos.hidden; campo.required = !montos.hidden; });
-        frecuencia.disabled = campoFrecuencia.hidden;
-        camposPago.querySelectorAll('input, select').forEach(campo => { campo.disabled = camposPago.hidden; });
-        frecuencia.required = !campoFrecuencia.hidden;
-        Array.from(frecuencia.options).forEach(opcion => {
-            if (opcion.value !== '') {
-                opcion.hidden = !permitidas.includes(opcion.value);
-                opcion.disabled = opcion.hidden;
+    const principal = document.querySelector('main');
+    const cachePermitida = <?= $metodo === 'GET' && !$flujoActivo && $error === '' && $confirmacion['pendiente'] === null ? 'true' : 'false' ?>;
+    const paginas = new Map();
+    let urlActual = new URL(window.location.href);
+    let secuencia = 0;
+    if (cachePermitida) paginas.set(urlActual.searchParams.get('idPlataforma') || '', principal.innerHTML);
+
+    const activarCampos = () => {
+        const modalidad = document.getElementById('modalidadCobro');
+        if (!modalidad || modalidad.matches(':disabled')) return;
+        const frecuencia = document.getElementById('frecuenciaCobro');
+        const porcentajes = document.getElementById('campo-porcentaje');
+        const montos = document.getElementById('campos-monto');
+        const campoFrecuencia = document.getElementById('campo-frecuencia');
+        const camposPago = document.getElementById('campos-pago');
+        const camposVigencia = document.getElementById('campos-vigencia');
+        const opciones = { porcentaje: ['por_reserva'], monto_fijo: ['por_reserva'], suscripcion: ['mensual', 'anual'], gratuito: [] };
+        const actualizar = () => {
+            const tipo = modalidad.value;
+            const permitidas = opciones[tipo] || [];
+            porcentajes.hidden = tipo !== 'porcentaje';
+            montos.hidden = tipo !== 'monto_fijo' && tipo !== 'suscripcion';
+            campoFrecuencia.hidden = tipo === 'gratuito' || tipo === '';
+            camposPago.hidden = tipo === 'gratuito' || tipo === '';
+            camposVigencia.hidden = tipo !== 'suscripcion';
+            porcentajes.querySelectorAll('input').forEach(campo => { campo.disabled = porcentajes.hidden; campo.required = !porcentajes.hidden; });
+            montos.querySelectorAll('input, select').forEach(campo => { campo.disabled = montos.hidden; campo.required = !montos.hidden; });
+            frecuencia.disabled = campoFrecuencia.hidden;
+            camposPago.querySelectorAll('input, select').forEach(campo => { campo.disabled = camposPago.hidden; });
+            frecuencia.required = !campoFrecuencia.hidden;
+            Array.from(frecuencia.options).forEach(opcion => {
+                if (opcion.value !== '') {
+                    opcion.hidden = !permitidas.includes(opcion.value);
+                    opcion.disabled = opcion.hidden;
+                }
+            });
+            if (!permitidas.includes(frecuencia.value)) frecuencia.value = permitidas.length === 1 ? permitidas[0] : '';
+        };
+        modalidad.addEventListener('change', actualizar);
+        actualizar();
+    };
+
+    const activar = () => {
+        const selector = document.getElementById('seleccionar-plataforma');
+        if (selector) {
+            if (!cachePermitida) {
+                selector.addEventListener('change', () => {
+                    if (selector.value !== '') selector.form.requestSubmit();
+                });
+            } else {
+                const aviso = document.createElement('p');
+                aviso.textContent = 'Las plataformas consultadas se conservan temporalmente. Actualiza los datos para ver cambios de otra sesión.';
+                const boton = document.createElement('button');
+                boton.type = 'button';
+                boton.textContent = 'Actualizar datos';
+                boton.addEventListener('click', () => window.location.reload());
+                const error = document.createElement('p');
+                error.className = 'error';
+                error.setAttribute('role', 'alert');
+                error.hidden = true;
+                selector.form.append(aviso, boton, error);
+                selector.addEventListener('change', async () => {
+                    if (selector.value === '') return;
+                    const destino = new URL(selector.form.action);
+                    destino.search = new URLSearchParams(new FormData(selector.form)).toString();
+                    selector.disabled = true;
+                    error.hidden = true;
+                    const solicitud = ++secuencia;
+                    try {
+                        await cargar(destino, true, solicitud);
+                    } catch (fallo) {
+                        if (solicitud !== secuencia) return;
+                        console.error('GESTALO: no se pudo cargar la plataforma.', fallo);
+                        selector.value = urlActual.searchParams.get('idPlataforma') || '';
+                        selector.disabled = false;
+                        error.textContent = 'No se pudo cargar la plataforma. Inténtalo de nuevo o actualiza los datos.';
+                        error.hidden = false;
+                    }
+                });
+            }
+        }
+        activarCampos();
+    };
+
+    const cargar = async (destino, agregarHistorial, solicitud) => {
+        const clave = destino.searchParams.get('idPlataforma') || '';
+        if (!paginas.has(clave)) {
+            const respuesta = await fetch(destino, { credentials: 'same-origin', cache: 'no-store' });
+            if (!respuesta.ok) throw new Error('Respuesta HTTP ' + respuesta.status);
+            const pagina = new DOMParser().parseFromString(await respuesta.text(), 'text/html');
+            const contenido = pagina.querySelector('main');
+            if (!contenido || contenido.querySelector('.error') || !contenido.querySelector('#seleccionar-plataforma')) {
+                throw new Error('La respuesta no contiene una configuración válida.');
+            }
+            if (solicitud !== secuencia) return;
+            paginas.set(clave, contenido.innerHTML);
+        }
+        if (solicitud !== secuencia) return;
+        principal.innerHTML = paginas.get(clave);
+        urlActual = destino;
+        if (agregarHistorial) window.history.pushState(null, '', destino);
+        activar();
+    };
+
+    if (cachePermitida) {
+        window.addEventListener('popstate', async () => {
+            const solicitud = ++secuencia;
+            try {
+                await cargar(new URL(window.location.href), false, solicitud);
+            } catch (fallo) {
+                if (solicitud !== secuencia) return;
+                console.error('GESTALO: no se pudo restaurar la plataforma.', fallo);
+                window.location.reload();
             }
         });
-        if (!permitidas.includes(frecuencia.value)) frecuencia.value = permitidas.length === 1 ? permitidas[0] : '';
-    };
-    modalidad.addEventListener('change', actualizar);
-    actualizar();
+        window.addEventListener('pagehide', () => { paginas.clear(); secuencia++; });
+    }
+    activar();
 })();
 </script>
 </body>

@@ -123,18 +123,41 @@ function gestaloPlataformasHabilitadas(PDO $pdo, int $idEmpresa): array
 
 function gestaloPlataformasConfiguracionPendiente(PDO $pdo, int $idEmpresa, array $plataformas): array
 {
+    $revisar = array_filter($plataformas, static fn(array $plataforma): bool =>
+        !gestaloEsPlataformaDirecta($plataforma['nombrePlataforma']));
+    if (!$revisar) {
+        return [];
+    }
+    if ($idEmpresa < 1) {
+        throw new InvalidArgumentException('La empresa o plataforma indicada no es válida.');
+    }
+
+    $stmt = $pdo->prepare('SELECT ep.idPlataforma, c.idConfiguracion, c.modalidadCobro, c.porcentaje,
+        c.monto, c.moneda, c.frecuenciaCobro, c.metodoPagoCargo, c.referenciaPagoExterna,
+        c.vigenteDesde, c.vigenteHasta, c.condiciones
+        FROM vw_gestalo_empresas_plataformas ep
+        INNER JOIN vw_gestalo_plataformas p ON p.idPlataforma = ep.idPlataforma
+        LEFT JOIN vw_gestalo_empresas_plataformas_configuracion c
+            ON c.idEmpresa = ep.idEmpresa AND c.idPlataforma = ep.idPlataforma
+        WHERE ep.idEmpresa = ? AND ep.habilitado = 1');
+    $stmt->execute([$idEmpresa]);
+    $configuraciones = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $fila) {
+        $configuraciones[(int) $fila['idPlataforma']][] = $fila;
+    }
+
     $pendientes = [];
-    foreach ($plataformas as $plataforma) {
-        if (gestaloEsPlataformaDirecta($plataforma['nombrePlataforma'])) {
-            continue;
-        }
+    foreach ($revisar as $plataforma) {
         $id = (int) $plataforma['idPlataforma'];
-        try {
-            $configuracion = gestaloDatosConfiguracionPlataforma($pdo, $idEmpresa, $id)['configuracion'];
-        } catch (DomainException $e) {
-            throw new DomainException('Plataforma ' . $plataforma['nombrePlataforma'] . ': ' . $e->getMessage(), 0, $e);
+        $filas = $configuraciones[$id] ?? [];
+        if (!$filas) {
+            throw new DomainException('Plataforma ' . $plataforma['nombrePlataforma'] . ': La plataforma no está habilitada para esta empresa.');
         }
-        if ($configuracion === null) {
+        if (count($filas) > 1) {
+            throw new DomainException('Plataforma ' . $plataforma['nombrePlataforma'] . ': Esta plataforma tiene varias configuraciones. Contacta al administrador antes de modificarla.');
+        }
+        $configuracion = $filas[0];
+        if ($configuracion['idConfiguracion'] === null) {
             $pendientes[] = $id;
             continue;
         }

@@ -32,6 +32,9 @@ principal del mismo nombre en minusculas y los archivos que solo usa ese
 acceso, como las fichas detalle.php. Configuracion/util contiene
 los recursos compartidos internos; los elementos aun sin pagina deben
 seguir declarados en menuLateral.php como secciones en construccion.
+Los listados filtrables de propiedades, personal y huespedes ofrecen ademas
+un filtro local si hay hasta 500 resultados cargados; la actualizacion y los
+filtros del servidor siguen disponibles para datos recientes u otros registros.
 Cada entrada del menu principal y de Configuracion, incluidos los accesos
 anidados y los alojamientos cargados dinamicamente, declara un SVG apropiado.
 El submenu Configuracion de GESTALO no debe convertirse en un menu general
@@ -101,15 +104,19 @@ Omitir por ahora; omitir o guardar avanza a la siguiente plataforma de la cola.
 En Configurar, el boton Configurar plataformas pendientes recorre las
 plataformas habilitadas sin configuracion o con datos invalidos segun las
 reglas actuales, salvo Directo. Los campos opcionales vacios no cuentan como
-incompletos. Si no hay pendientes se informa al usuario.
+incompletos. El boton se oculta si no hay pendientes; al pulsarlo se vuelven a
+comprobar y, si ya no hay pendientes, se informa al usuario.
 Mis plataformas > Configurar crea o edita una unica configuracion de cobro
 por plataforma habilitada, con frecuencia compatible con la modalidad.
+Con JavaScript conserva temporalmente las plataformas consultadas y permite
+actualizar los datos; el servidor sigue validando la confirmacion y el guardado.
 Las fechas de vigencia se muestran solo en suscripcion y son opcionales.
 El esquema de referencia aun exige fecha inicial para suscripciones: el
 responsable de la base debe actualizar chk_configuracion_modalidad antes de
 que se puedan guardar sin ella.
 Incluye metodo de pago del cargo y referencia externa opcionales; gratuito
-no admite datos de pago. La referencia no debe contener tarjeta ni CVV.
+no admite datos de pago. La referencia no debe contener tarjeta ni CVV y
+muestra ejemplos ficticios para la plataforma seleccionada.
 Los registros existentes duplicados requieren revision administrativa.
 Directo se muestra en modo de solo lectura y no admite cambios desde el modulo.
 En Elegir, su casilla esta deshabilitada y su estado existente se conserva.

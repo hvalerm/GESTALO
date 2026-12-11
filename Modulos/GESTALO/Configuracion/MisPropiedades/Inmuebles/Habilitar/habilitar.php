@@ -195,5 +195,6 @@ if ($error !== '' || $errorTabla !== '') {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $error === '' ? $mensaje : ''); ?>
+<?php gestaloMostrarFiltroResultadosCargados(); ?>
 </body>
 </html>

@@ -25,7 +25,6 @@ Validaciones ejecutadas:
 
 Decisiones tomadas:
 - No se modifico codigo ni base de datos durante el inicio de sesion.
-- La mejora concreta permanece pendiente de especificar por el usuario.
 
 Validaciones ejecutadas:
 - Se confirmo que la migracion altera solo vw_gestalo_estancias y expone
@@ -44,8 +43,10 @@ Estado actual:
   actual de ambos accesos.
 
 Pasos pendientes:
-- Ejecutar pruebas PHP y corregir cualquier fallo.
-- Verificar manualmente los enlaces y confirmar el avance real de la cola.
+- El responsable de la base debe actualizar chk_configuracion_modalidad para
+  permitir suscripciones sin fecha inicial.
+- Ejecutar la integracion y el guardado con MySQL de prueba cuando se
+  disponga de la base y sus credenciales.
 - Evaluar como reducir la carga del servidor trasladando al navegador tareas
   adecuadas, tomando como ejemplo Cargar seleccion guardada. Mantener las
   validaciones y autorizaciones necesarias en el servidor.
@@ -142,3 +143,53 @@ Solicitud posterior:
   cuando se elimina un dato opcional de la modalidad seleccionada.
 - Validaciones: sintaxis PHP, pruebas SQLite de las cuatro modalidades y
   recarga de plataformas, y git diff --check correctos.
+- Nueva solicitud: mostrar tres ejemplos de referencia segun la plataforma.
+  El usuario eligio ejemplos ficticios y orientativos con su nombre, sin
+  presentar formatos como oficiales.
+- Configurar muestra tres ejemplos ficticios en el placeholder y debajo del
+  campo, para poder leerlos completos. Se ajusto la ayuda y los README.
+- Validaciones: sintaxis PHP, pruebas de plataformas pendientes y git diff
+  --check correctos. Se renderizo el formulario para dos nombres de plataforma,
+  incluidos caracteres especiales, comprobando ejemplos y valor existente.
+- Nueva solicitud: el boton de configuracion pendiente debe iniciar el recorrido
+  secuencial como al elegir plataformas y ocultarse si no hay pendientes.
+- El boton solo aparece con pendientes; al pulsarlo se recalculan y se inicia la
+  cola existente. Si ya no quedan, se informa sin iniciar el recorrido.
+  La deteccion usa una sola consulta de vistas para evitar consultas por
+  plataforma al cargar Configurar. Se actualizaron README y pruebas.
+- Validaciones: sintaxis PHP, pruebas SQLite de pendientes y recarga, y git
+  diff --check correctos. Con HTTP y SQLite aislados se verificaron visibilidad,
+  orden de dos pendientes, omisiones, retorno, embed y cambios concurrentes.
+  No se probo el guardado MySQL en este entorno.
+- Revision preliminar de carga: Configurar vuelve a consultar al cambiar de
+  plataforma; evaluar cache temporal en memoria sin perder validaciones.
+  Los filtros de vetar huespedes y habilitar personal consultan al servidor;
+  evaluar filtrado local solo para conjuntos acotados, sin exponer mas datos.
+  Al preparar una confirmacion de plataforma se vuelven a leer datos ya
+  consultados en la misma peticion; evaluar reutilizarlos sin eliminar la
+  comprobacion al confirmar o guardar. No se midio el impacto ni se hicieron
+  cambios funcionales para estas oportunidades.
+- El usuario solicita analizar todo el modulo y aplicar mejoras de carga.
+  Para plataformas acepta una copia temporal que puede quedar desactualizada
+  hasta actualizar. Acepta filtros locales para listas de hasta 500 registros;
+  listas mayores deben conservar el filtro en servidor.
+- Inventario: estancias, combos y calendario ya filtran o navegan localmente;
+  hay formularios de filtro en inmuebles, alojamientos, personal y huespedes
+  que consultan el servidor. Se conservaran los filtros y recarga del servidor
+  y se ofrecera filtrar solo los resultados ya cargados cuando no excedan 500.
+- Se agrego un filtro local compartido para los ocho listados filtrables de
+  inmuebles, alojamientos, personal y huespedes: solo usa filas ya cargadas,
+  no se ofrece por encima de 500 y mantiene la actualizacion del servidor.
+  Se actualizaron los README. En navegador se verificaron 500 filas, busqueda
+  sin acentos, cero solicitudes, restauracion y que con 501 no aparece.
+- Se adapto Configurar para conservar en memoria las paginas de plataformas ya
+  consultadas y ofrecer Actualizar datos. Se reutiliza en la confirmacion la
+  consulta de esa misma peticion; la comprobacion al guardar sigue en servidor.
+  En navegador se verificaron navegacion e historial sin repetir solicitudes,
+  refresco de cambios externos, aviso ante error y confirmacion con datos
+  actuales. La prueba SQLite demuestra dos consultas menos y rechaza cambios
+  concurrentes. Con PHP, navegador y SQLite aislados se comprobo tambien el
+  guardado y el rechazo de un cambio concurrente; falta probar con MySQL.
+- Validacion final: sintaxis de los PHP modificados, pruebas SQLite de
+  plataformas pendientes y recarga, y git diff --check correctos. La
+  alternativa de carga sin JavaScript sigue presente.

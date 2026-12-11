@@ -1,6 +1,52 @@
 <?php
 require_once __DIR__ . '/../../Nucleo/util/confirmaciones.php';
 
+function gestaloMostrarFiltroResultadosCargados(): void
+{
+    ?>
+    <script>
+    (() => {
+        const contenedor = document.querySelector('.tabla-contenedor');
+        const cuerpo = contenedor?.querySelector('table tbody');
+        if (!cuerpo) return;
+        const filas = Array.from(cuerpo.rows);
+        if (filas.length === 0 || filas.length > 500 || filas.some(fila => fila.querySelector('td[colspan]'))) return;
+        const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+        const textos = filas.map(fila => {
+            const copia = fila.cloneNode(true);
+            copia.querySelectorAll('form, a, button').forEach(elemento => elemento.remove());
+            return normalizar(copia.textContent);
+        });
+        const controles = document.createElement('div');
+        const etiqueta = document.createElement('label');
+        const filtro = document.createElement('input');
+        const estado = document.createElement('p');
+        etiqueta.htmlFor = 'gestalo-filtro-resultados-cargados';
+        etiqueta.textContent = 'Filtrar resultados cargados';
+        filtro.id = etiqueta.htmlFor;
+        filtro.type = 'search';
+        filtro.autocomplete = 'off';
+        filtro.setAttribute('aria-describedby', 'gestalo-estado-resultados-cargados');
+        estado.id = 'gestalo-estado-resultados-cargados';
+        estado.setAttribute('role', 'status');
+        controles.append(etiqueta, filtro, estado);
+        contenedor.before(controles);
+        const filtrar = () => {
+            const busqueda = normalizar(filtro.value.trim());
+            let visibles = 0;
+            filas.forEach((fila, indice) => {
+                fila.hidden = !textos[indice].includes(busqueda);
+                if (!fila.hidden) visibles++;
+            });
+            estado.textContent = `${visibles} de ${filas.length} resultados cargados. Usa el botón de actualizar para consultar cambios recientes.`;
+        };
+        filtro.addEventListener('input', filtrar);
+        filtrar();
+    })();
+    </script>
+    <?php
+}
+
 function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?array $seleccionEliminacion = null, ?array $seleccionPersonal = null): void
 {
     $pendiente = $estado['pendiente'] ?? null;

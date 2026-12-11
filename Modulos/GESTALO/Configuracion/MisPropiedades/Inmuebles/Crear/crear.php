@@ -301,5 +301,6 @@ if ($error !== '' || $errorTabla !== '') {
 })();
 </script>
 <?php gestaloMostrarInteracciones($confirmacion); ?>
+<?php gestaloMostrarFiltroResultadosCargados(); ?>
 </body>
 </html>

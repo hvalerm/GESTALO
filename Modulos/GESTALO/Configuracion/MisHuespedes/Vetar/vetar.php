@@ -119,5 +119,6 @@ if ($error !== '') $confirmacion['pendiente'] = null;
     </div>
 </main>
 <?php gestaloMostrarInteracciones($confirmacion, $mensaje); ?>
+<?php gestaloMostrarFiltroResultadosCargados(); ?>
 </body>
 </html>

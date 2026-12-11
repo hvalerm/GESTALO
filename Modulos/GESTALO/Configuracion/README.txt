@@ -77,6 +77,14 @@ En los combos que seleccionan un registro para editarlo o cargar sus datos,
 el cambio de seleccion carga automaticamente el registro. Si JavaScript esta
 desactivado, se conserva un boton de carga como alternativa.
 
+En los listados filtrables de inmuebles, alojamientos, personal y huespedes,
+con JavaScript se ofrece un filtro adicional sobre los resultados cargados
+cuando hay entre 1 y 500 filas. No descarga mas registros ni consulta el
+servidor; busca sin distinguir mayusculas ni acentos y muestra cuantas filas
+coinciden. Los filtros y el boton de actualizacion del servidor se mantienen
+para consultar otros registros o cambios recientes. Con mas de 500 filas o sin
+JavaScript se conservan solo los controles del servidor.
+
 Las tablas no muestran columnas de ID. Los identificadores necesarios se
 conservan en campos hidden, valores de seleccion o enlaces para operar sobre
 el registro correcto; las tablas informativas no agregan campos ocultos.
@@ -161,14 +169,21 @@ El boton Configurar plataformas pendientes inicia desde Configurar el mismo
 recorrido para plataformas habilitadas sin configuracion o con datos que no
 cumplen la validacion actual, excluyendo Directo. Una configuracion valida no
 es incompleta por tener campos opcionales vacios. Se cargan los datos previos,
-se puede omitir cada plataforma y al terminar se vuelve a Configurar. Si no
+se puede omitir cada plataforma y al terminar se vuelve a Configurar. El boton
+solo aparece si hay pendientes; al pulsarlo se vuelven a comprobar, y si ya no
 hay pendientes se informa sin iniciar el recorrido. Los registros duplicados
 requieren intervencion administrativa y se informa el error.
 
 Mis plataformas > Configurar permite seleccionar una plataforma habilitada
-de la empresa y crear o editar su unica configuracion de cobro. Porcentaje
-requiere valor mayor que cero y hasta 100, con hasta cuatro decimales;
-monto fijo y suscripcion requieren monto positivo y moneda. Porcentaje y
+de la empresa y crear o editar su unica configuracion de cobro. Con JavaScript
+las plataformas ya consultadas se conservan en memoria hasta
+salir de la pagina. Volver a una plataforma consultada no solicita datos al
+servidor; Actualizar datos vuelve a consultarlos y descarta la copia temporal.
+Los cambios de otra sesion no aparecen hasta actualizar. La confirmacion y el
+guardado siguen consultando y verificando los datos en el servidor. Sin
+JavaScript se conserva la carga de cada plataforma mediante el servidor.
+Porcentaje requiere valor mayor que cero y hasta 100, con hasta cuatro
+decimales; monto fijo y suscripcion requieren monto positivo y moneda. Porcentaje y
 monto fijo admiten frecuencia por reserva; suscripcion solo mensual o anual.
 Gratuito no admite importe ni frecuencia. Las fechas de vigencia se muestran
 solo para suscripcion y ambas son opcionales; si se indican ambas, la fecha
@@ -182,7 +197,10 @@ La pagina adapta los campos a la modalidad y el servidor vuelve a validar.
 Metodo de pago del cargo y referencia de pago externa son opcionales para
 modalidades de pago; gratuito no admite ninguno. La referencia admite hasta
 120 caracteres y solo debe contener identificadores externos, nunca numeros
-de tarjeta ni CVV. Sin JavaScript se deben vaciar ambos al elegir gratuito.
+de tarjeta ni CVV. El campo muestra tres ejemplos ficticios, identificados con
+la plataforma seleccionada; no representan formatos oficiales. Los ejemplos
+completos tambien se muestran debajo del campo. Sin JavaScript se deben vaciar
+ambos al elegir gratuito.
 Se cargan, confirman y guardan con los demas datos, incluidos en la
 comprobacion de cambios concurrentes.
 La confirmacion muestra solo los campos que corresponden a la modalidad

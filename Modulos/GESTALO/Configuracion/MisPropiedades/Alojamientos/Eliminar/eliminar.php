@@ -100,5 +100,6 @@ if ($error === '') {
     <?php endif; ?>
 </main>
 <?php gestaloMostrarInteracciones(null, $error === '' ? $mensaje : ''); ?>
+<?php gestaloMostrarFiltroResultadosCargados(); ?>
 </body>
 </html>

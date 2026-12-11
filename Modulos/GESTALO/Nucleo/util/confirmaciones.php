@@ -43,7 +43,7 @@ function gestaloLeerDecision(string $accion, int $idEmpresa, string $csrf): arra
     return $estado;
 }
 
-function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, string $nombreEmpresa): array
+function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, string $nombreEmpresa, ?array $plataformaActual = null): array
 {
     $stmt = $pdo->prepare('SELECT idEmpresa FROM vw_gestalo_empresas WHERE idEmpresa = ?');
     $stmt->execute([$idEmpresa]);
@@ -153,7 +153,10 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             ];
         case 'plataforma_configurar':
             $idPlataforma = $entero('idPlataforma');
-            $actual = gestaloDatosConfiguracionPlataforma($pdo, $idEmpresa, $idPlataforma);
+            if ($plataformaActual !== null && (int) ($plataformaActual['plataforma']['idPlataforma'] ?? 0) !== $idPlataforma) {
+                throw new InvalidArgumentException('La plataforma consultada no coincide con la seleccionada.');
+            }
+            $actual = $plataformaActual ?? gestaloDatosConfiguracionPlataforma($pdo, $idEmpresa, $idPlataforma);
             gestaloExigirPlataformaConfigurable($actual['plataforma']);
             $configuracion = gestaloValidarConfiguracionPlataforma($_POST);
             $datos = ['idPlataforma' => (string) $idPlataforma];
@@ -650,12 +653,12 @@ function gestaloDatosConfirmacionEliminacion(PDO $pdo, int $idEmpresa, string $n
     ];
 }
 
-function gestaloConfirmarProcesamiento(array &$estado, PDO $pdo, string $accion, int $idEmpresa, string $nombreEmpresa): bool
+function gestaloConfirmarProcesamiento(array &$estado, PDO $pdo, string $accion, int $idEmpresa, string $nombreEmpresa, ?array $plataformaActual = null): bool
 {
     if ($estado['cancelada'] || $estado['error'] !== '') {
         throw new InvalidArgumentException('No se puede procesar una decisión cancelada o inválida.');
     }
-    $preparada = gestaloDatosConfirmacion($pdo, $accion, $idEmpresa, $nombreEmpresa);
+    $preparada = gestaloDatosConfirmacion($pdo, $accion, $idEmpresa, $nombreEmpresa, $plataformaActual);
     if ($estado['aceptada']) {
         if ($estado['datos'] !== $preparada['datos'] || $estado['antes'] !== $preparada['antes']
             || $estado['detalles'] !== $preparada['detalles']) {

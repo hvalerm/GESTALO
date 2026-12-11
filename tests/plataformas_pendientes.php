@@ -6,7 +6,34 @@ function comprobarPendientes(bool $condicion, string $mensaje): void
     if (!$condicion) throw new RuntimeException($mensaje);
 }
 
-$pdo = new PDO('sqlite::memory:', null, null, [
+class PDOPendientes extends PDO
+{
+    public int $consultasPreparadas = 0;
+
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        $this->consultasPreparadas++;
+        return parent::prepare($query, $options);
+    }
+}
+
+function cabeceraConfiguracion(array $pendientes, bool $flujoActivo): string
+{
+    $pagina = file_get_contents(__DIR__ . '/../Modulos/GESTALO/Configuracion/Plataformas/Configurar/configurar.php');
+    $inicio = strpos($pagina, '    <div class="gestalo-flujo-superior">');
+    if ($inicio === false) throw new RuntimeException('No se encontró la cabecera de configuración.');
+    $fin = strpos($pagina, '    <?php if ($flujoActivo): ?>', $inicio);
+    if ($fin === false) throw new RuntimeException('No se encontró el final de la cabecera de configuración.');
+    $idEmpresa = 1;
+    $idPlataforma = $flujoActivo ? 1 : null;
+    $csrf = 'prueba';
+    $h = static fn($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    ob_start();
+    eval('?>' . substr($pagina, $inicio, $fin - $inicio));
+    return ob_get_clean();
+}
+
+$pdo = new PDOPendientes('sqlite::memory:', null, null, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
 ]);
@@ -30,12 +57,62 @@ $pdo->exec("INSERT INTO vw_gestalo_empresas_plataformas_configuracion
 $opciones = gestaloPlataformasHabilitadas($pdo, 1);
 comprobarPendientes(gestaloPlataformasConfiguracionPendiente($pdo, 1, $opciones) === [1, 5],
     'Debe incluir solo plataformas habilitadas sin configuración o con datos obligatorios incompletos.');
+comprobarPendientes(str_contains(cabeceraConfiguracion([1, 5], false), 'value="pendientes"')
+    && !str_contains(cabeceraConfiguracion([], false), 'value="pendientes"')
+    && !str_contains(cabeceraConfiguracion([1], true), 'value="pendientes"')
+    && str_contains(cabeceraConfiguracion([1], true), 'value="omitir"'),
+    'El botón de pendientes solo debe aparecer fuera del recorrido cuando hay plataformas pendientes.');
+$pdo->exec("INSERT INTO vw_gestalo_empresas_plataformas_configuracion
+    (idConfiguracion, idEmpresa, idPlataforma, modalidadCobro) VALUES (10,2,1,'gratuito'), (11,1,3,'gratuito'), (12,1,3,'gratuito')");
+comprobarPendientes(gestaloPlataformasConfiguracionPendiente($pdo, 1, $opciones) === [1, 5],
+    'No deben influir configuraciones de otra empresa ni duplicados de Directo.');
+$pdo->exec('UPDATE vw_gestalo_empresas_plataformas SET habilitado = 0 WHERE idEmpresa = 1 AND idPlataforma = 1');
+try {
+    gestaloPlataformasConfiguracionPendiente($pdo, 1, $opciones);
+    throw new RuntimeException('No se informó que la plataforma dejó de estar habilitada.');
+} catch (DomainException $e) {
+    comprobarPendientes(str_contains($e->getMessage(), 'Airbnb') && str_contains($e->getMessage(), 'no está habilitada'),
+        'Debe notificarse si una plataforma se deshabilita después de listar las opciones.');
+}
+$pdo->exec('UPDATE vw_gestalo_empresas_plataformas SET habilitado = 1 WHERE idEmpresa = 1 AND idPlataforma = 1');
 $pdo->exec("INSERT INTO vw_gestalo_empresas_plataformas_configuracion
     (idConfiguracion, idEmpresa, idPlataforma, modalidadCobro) VALUES (3,1,1,'gratuito')");
 $pdo->exec("UPDATE vw_gestalo_empresas_plataformas_configuracion SET moneda = 'PEN' WHERE idConfiguracion = 2");
 comprobarPendientes(gestaloPlataformasConfiguracionPendiente($pdo, 1, $opciones) === [],
     'Las configuraciones válidas no deben quedar pendientes por campos opcionales vacíos.');
 $suscripcion = ['modalidadCobro' => 'suscripcion', 'monto' => '20.00', 'moneda' => 'PEN', 'frecuenciaCobro' => 'mensual'];
+$_POST = $suscripcion + ['idPlataforma' => '5'];
+$actual = gestaloDatosConfiguracionPlataforma($pdo, 1, 5);
+$consultasPrevias = $pdo->consultasPreparadas;
+$sinReutilizar = gestaloDatosConfirmacion($pdo, 'plataforma_configurar', 1, 'Empresa');
+$consultasSinReutilizar = $pdo->consultasPreparadas - $consultasPrevias;
+$consultasPrevias = $pdo->consultasPreparadas;
+$reutilizada = gestaloDatosConfirmacion($pdo, 'plataforma_configurar', 1, 'Empresa', $actual);
+comprobarPendientes($sinReutilizar === $reutilizada
+    && $consultasSinReutilizar - ($pdo->consultasPreparadas - $consultasPrevias) === 2,
+    'Reutilizar la plataforma consultada debe conservar la confirmación y evitar dos consultas.');
+try {
+    gestaloDatosConfirmacion($pdo, 'plataforma_configurar', 1, 'Empresa', gestaloDatosConfiguracionPlataforma($pdo, 1, 1));
+    throw new RuntimeException('Se aceptaron datos de otra plataforma.');
+} catch (InvalidArgumentException $e) {
+    comprobarPendientes(str_contains($e->getMessage(), 'no coincide'), 'Debe rechazarse una plataforma distinta.');
+}
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_SESSION = ['csrf' => str_repeat('c', 64)];
+$_POST['csrf'] = $_SESSION['csrf'];
+$estado = gestaloLeerDecision('plataforma_configurar', 1, $_SESSION['csrf']);
+comprobarPendientes(!gestaloConfirmarProcesamiento($estado, $pdo, 'plataforma_configurar', 1, 'Empresa', $actual),
+    'Debe solicitar confirmación antes de guardar.');
+$pdo->exec("UPDATE vw_gestalo_empresas_plataformas_configuracion SET condiciones = 'Cambio externo' WHERE idConfiguracion = 2");
+$_POST = ['csrf' => $_SESSION['csrf'], 'gestalo_token' => $estado['pendiente']['token'], 'gestalo_decision' => 'aceptar'];
+$aceptada = gestaloLeerDecision('plataforma_configurar', 1, $_SESSION['csrf']);
+try {
+    gestaloConfirmarProcesamiento($aceptada, $pdo, 'plataforma_configurar', 1, 'Empresa', gestaloDatosConfiguracionPlataforma($pdo, 1, 5));
+    throw new RuntimeException('Se aceptó una configuración cambiada durante la confirmación.');
+} catch (DomainException $e) {
+    comprobarPendientes(str_contains($e->getMessage(), 'cambiaron'), 'Debe detectarse el cambio concurrente.');
+}
+$pdo->exec("UPDATE vw_gestalo_empresas_plataformas_configuracion SET condiciones = NULL WHERE idConfiguracion = 2");
 $sinFechas = gestaloValidarConfiguracionPlataforma($suscripcion);
 comprobarPendientes($sinFechas['vigenteDesde'] === null && $sinFechas['vigenteHasta'] === null,
     'Las fechas de suscripción deben poder omitirse.');
