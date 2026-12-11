@@ -71,12 +71,35 @@ Validaciones ejecutadas
 - La confirmación previa y la transacción permiten anular solo estados en
   curso o finalizada; el registro permanece en historial.
 - Documentación de Configuracion actualizada con el flujo de Anular.
+- Investigados errores genéricos en Modificar y Confirmar: ambos consultan
+  columnas previstas mediante vw_gestalo_estancias; en instalaciones antiguas
+  la vista puede no exponerlas aunque el SQL oficial sí.
+- Creado actualizar_vw_gestalo_estancias.sql para actualizar solo la vista.
+  La afirmacion inicial sobre conservar el DEFINER se corrige mas abajo.
+- Los dos accesos ahora distinguen errores MySQL de columna/vista faltante y
+  falta de permisos; detalles SQL permanecen en el error_log.
+- Detectados tambien errores de configuracion DB_NAME_GESTALO/DB_HOST/DB_PORT/
+  DB_USER/DB_PASS y se muestran sin exponer errores internos.
+- Lint PHP y mapeo de errores MySQL/entorno aprobados; git diff --check limpio.
+- No se conecto a una base de datos real ni se ejecuto SQL desde el agente.
+- El usuario ejecuto la actualizacion de la vista. El registro del servidor
+  revelo la causa real: MySQL con ANSI_QUOTES interpreta los literales SQL
+  entre comillas dobles como identificadores; error 1054 para "Alojamiento
+  no disponible". No se habia confirmado que la vista estuviera desactualizada.
+- Corregidos literales SQL en gestaloListarEstancias y gestaloBuscarEstancia;
+  el mensaje 1054 ya no atribuye el fallo a una vista sin evidencia.
+- La afirmacion anterior de que ALTER VIEW conserva siempre el DEFINER no esta
+  garantizada; se advierte revisar su valor y permisos tras ejecutarlo.
+- tests/estancias.php valida listado, detalle, aislamiento por empresa y
+  mensaje 1054 con SQLite; incluye prueba MySQL ANSI_QUOTES en base aislada.
+- Pruebas SQLite, php -l y git diff --check aprobados. Prueba MySQL omitida
+  porque no estan configuradas las credenciales de una base de pruebas.
 
 Estado actual
-- Primera implementacion creada; falta validar sintaxis, rutas, permisos y flujo completo.
+- Correccion del error 1054 aplicada; falta validar los accesos en la instalacion
+  del usuario y confirmar el DEFINER de la vista que el usuario actualizo.
 
 Pasos pendientes
-- Ejecutar php -l sobre los archivos PHP modificados.
-- Revisar rutas relativas y diff completo.
-- Ejecutar pruebas existentes que cubran confirmaciones y consultas si el entorno lo permite.
+- Recargar los accesos y revisar el registro si persiste algun error.
+- Ejecutar la prueba MySQL aislada cuando haya un entorno de pruebas configurado.
 *** Update File: C:\Users\hecto\OneDrive\Desktop\Proyecto Completo OpenDoors_V2\1. NUEVO PROYECTO MODULAR\Programa web\Modulos\GESTALO\Desarrollo\Desarrollo configuracion estancias.txt

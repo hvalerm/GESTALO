@@ -22,6 +22,31 @@ $confirmacion = gestaloLeerDecision('plataforma_configurar', $idEmpresa, $csrf);
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_configuracion_plataforma'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_configuracion_plataforma'][$idEmpresa]);
+$flujoActivo = ($_GET['flujo'] ?? null) === '1' || ($_POST['flujo'] ?? null) === '1';
+$colaPlataformas = is_array($_SESSION['gestalo_configuracion_plataformas'][$idEmpresa] ?? null)
+    ? $_SESSION['gestalo_configuracion_plataformas'][$idEmpresa]
+    : [];
+
+if ($flujoActivo && ($_GET['omitir'] ?? null) === '1') {
+    $colaPlataformas = array_values(array_filter(
+        $colaPlataformas,
+        static fn($id): bool => (int) $id !== (int) ($_GET['idPlataforma'] ?? 0)
+    ));
+    $_SESSION['gestalo_configuracion_plataformas'][$idEmpresa] = $colaPlataformas;
+    $parametros = ['empresa' => $idEmpresa];
+    if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
+    if ($colaPlataformas) {
+        $parametros['idPlataforma'] = (int) $colaPlataformas[0];
+        $parametros['flujo'] = '1';
+        header('Location: configurar.php?' . http_build_query($parametros), true, 303);
+    } else {
+        unset($_SESSION['gestalo_configuracion_plataformas'][$idEmpresa]);
+        $_SESSION['gestalo_plataformas'][$idEmpresa] = 'Las plataformas quedaron guardadas. Puedes configurarlas después desde este acceso.';
+        header('Location: ../Elegir/elegir.php?' . http_build_query($parametros), true, 303);
+    }
+    exit;
+}
+
 $valorId = $metodo === 'POST' ? ($_POST['idPlataforma'] ?? null) : ($_GET['idPlataforma'] ?? null);
 $idPlataforma = $valorId === null ? null : filter_var($valorId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $opciones = [];
@@ -58,6 +83,25 @@ try {
                     ? 'No hay cambios que guardar.' : 'La configuración se guardó correctamente.';
                 $parametros = ['empresa' => $idEmpresa, 'idPlataforma' => $idPlataforma];
                 if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
+                if ($flujoActivo) {
+                    $colaPlataformas = array_values(array_filter(
+                        $colaPlataformas,
+                        static fn($id): bool => (int) $id !== $idPlataforma
+                    ));
+                    $_SESSION['gestalo_configuracion_plataformas'][$idEmpresa] = $colaPlataformas;
+                    if ($colaPlataformas) {
+                        $parametros = ['empresa' => $idEmpresa, 'idPlataforma' => (int) $colaPlataformas[0], 'flujo' => '1'];
+                        if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
+                        header('Location: configurar.php?' . http_build_query($parametros), true, 303);
+                    } else {
+                        unset($_SESSION['gestalo_configuracion_plataformas'][$idEmpresa]);
+                        $_SESSION['gestalo_plataformas'][$idEmpresa] = 'Tus plataformas quedaron configuradas. ¡Todo listo para comenzar!';
+                        $parametros = ['empresa' => $idEmpresa];
+                        if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
+                        header('Location: ../Elegir/elegir.php?' . http_build_query($parametros), true, 303);
+                    }
+                    exit;
+                }
                 header('Location: configurar.php?' . http_build_query($parametros), true, 303);
                 exit;
             }
@@ -96,12 +140,28 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
         button { margin-top: 22px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         .error { margin-top: 18px; padding: 12px; border-radius: 7px; background: #fff0ef; color: #8c241d; }
         fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+        .gestalo-flujo-superior { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+        .gestalo-omitir { flex-shrink: 0; margin: 0; padding: 9px 13px; border-radius: 7px; background: #526977; color: #fff; font-weight: 700; text-decoration: none; }
+        .gestalo-mensaje-bienvenida { margin: 18px 0; padding: 16px 18px; border: 1px solid #b8d9e8; border-radius: 10px; background: linear-gradient(135deg, #edf8fc, #f7fbef); color: #184a60; font-size: 1.05em; line-height: 1.5; }
+        .gestalo-mensaje-bienvenida strong { display: block; margin-bottom: 4px; color: #236d8e; }
         @media (max-width: 650px) { body { padding: 12px; } main { padding: 20px; } }
     </style>
 </head>
 <body>
 <main<?= $confirmacion['pendiente'] !== null ? ' inert' : '' ?>>
-    <h1>Configurar plataforma</h1>
+    <div class="gestalo-flujo-superior">
+        <h1>Configurar plataforma</h1>
+        <?php if ($flujoActivo && $idPlataforma !== null): ?>
+            <?php
+            $omitirParametros = ['empresa' => $idEmpresa, 'idPlataforma' => $idPlataforma, 'flujo' => '1', 'omitir' => '1'];
+            if (($_GET['embed'] ?? null) === '1') $omitirParametros['embed'] = '1';
+            ?>
+            <a class="gestalo-omitir" href="configurar.php?<?= $h(http_build_query($omitirParametros)) ?>">Omitir por ahora</a>
+        <?php endif; ?>
+    </div>
+    <?php if ($flujoActivo): ?>
+        <p class="gestalo-mensaje-bienvenida"><strong>¡Tus plataformas ya están guardadas!</strong> Puedes configurarlas ahora y aprovechar cada oportunidad con tranquilidad. Si prefieres hacerlo después, también estará esperando por ti.</p>
+    <?php endif; ?>
     <p class="contexto-empresa">Configurando plataformas de empresa <strong><?= $h($empresa['nombre_empresa']) ?></strong>.</p>
     <?php if ($error !== ''): ?><p class="error" role="alert"><?= $h($error) ?></p><?php endif; ?>
     <form method="get">
@@ -126,6 +186,7 @@ $valor = static fn(string $campo): string => is_string($datos[$campo] ?? null) ?
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <input type="hidden" name="idPlataforma" value="<?= $h($idPlataforma) ?>">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+            <?php if ($flujoActivo): ?><input type="hidden" name="flujo" value="1"><?php endif; ?>
             <fieldset<?= $soloLectura ? ' disabled' : '' ?>>
             <label for="modalidadCobro">Modalidad de cobro</label>
             <select id="modalidadCobro" name="modalidadCobro" required>

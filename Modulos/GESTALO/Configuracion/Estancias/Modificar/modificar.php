@@ -119,10 +119,15 @@ try {
 } catch (InvalidArgumentException | DomainException $e) {
     http_response_code($e instanceof DomainException ? 409 : 422);
     $error = $e->getMessage();
-} catch (PDOException | RuntimeException $e) {
+} catch (PDOException $e) {
     error_log('GESTALO: no se pudo cargar o modificar la estancia: ' . $e->getMessage());
     http_response_code(503);
-    $error = 'No se pudieron cargar o guardar los datos de la estancia.';
+    $error = gestaloMensajeErrorInterfazEstancias($e);
+    $seleccionada = null;
+} catch (RuntimeException $e) {
+    error_log('GESTALO: no se pudo cargar o modificar la estancia: ' . $e->getMessage());
+    http_response_code(503);
+    $error = gestaloMensajeErrorConexionEstancias($e);
     $seleccionada = null;
 }
 if ($error !== '') {

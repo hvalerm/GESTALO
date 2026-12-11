@@ -1,13 +1,47 @@
 <?php
 
+function gestaloMensajeErrorInterfazEstancias(PDOException $error): string
+{
+    $codigoMysql = isset($error->errorInfo[1]) ? (int) $error->errorInfo[1] : 0;
+    if ($codigoMysql === 1054) {
+        return 'No se pudo completar la consulta de estancias. Contacta al administrador para revisar el registro de errores.';
+    }
+    if ($codigoMysql === 1356) {
+        return 'Una vista requerida no es válida o su DEFINER no tiene los permisos necesarios. Contacta al administrador.';
+    }
+    if ($codigoMysql === 1146) {
+        return 'Falta una tabla o vista requerida para estancias. Contacta al administrador.';
+    }
+    if (in_array($codigoMysql, [1142, 1143], true)) {
+        return 'La cuenta de GESTALO no tiene los permisos necesarios para esta operación.';
+    }
+    return 'No se pudieron cargar o guardar los datos de la estancia.';
+}
+
+function gestaloMensajeErrorConexionEstancias(RuntimeException $error): string
+{
+    $mensaje = $error->getMessage();
+    if (in_array($mensaje, [
+        'Falta configurar DB_NAME_GESTALO.',
+        'Falta configurar DB_HOST.',
+        'Falta configurar DB_PORT.',
+        'Falta configurar DB_USER.',
+        'Falta configurar DB_PASS.',
+        'DB_PORT debe ser un puerto válido.',
+    ], true)) {
+        return $mensaje;
+    }
+    return 'No se pudieron cargar o guardar los datos de la estancia.';
+}
+
 function gestaloListarEstancias(PDO $pdo, int $idEmpresa): array
 {
     $stmt = $pdo->prepare(
         'SELECT e.idEstancia, e.idAlojamiento, e.idHuespedTitular, e.previstoCheckIn,
                 e.previstoCheckOut, e.checkIn, e.checkOut, e.estado,
-                COALESCE(a.nombreAlojamiento, "Alojamiento no disponible") AS nombreAlojamiento,
-                COALESCE(h.nombres, "") AS nombres,
-                COALESCE(h.apellidos, "") AS apellidos
+                COALESCE(a.nombreAlojamiento, \'Alojamiento no disponible\') AS nombreAlojamiento,
+                COALESCE(h.nombres, \'\') AS nombres,
+                COALESCE(h.apellidos, \'\') AS apellidos
          FROM vw_gestalo_estancias e
          LEFT JOIN vw_gestalo_alojamientos a
            ON a.idEmpresa = e.idEmpresa AND a.idAlojamiento = e.idAlojamiento
@@ -24,9 +58,9 @@ function gestaloBuscarEstancia(PDO $pdo, int $idEmpresa, int $idEstancia, bool $
 {
     $sql = 'SELECT e.idEstancia, e.idEmpresa, e.idAlojamiento, e.idHuespedTitular,
                    e.previstoCheckIn, e.previstoCheckOut, e.checkIn, e.checkOut, e.estado,
-                   COALESCE(a.nombreAlojamiento, "Alojamiento no disponible") AS nombreAlojamiento,
-                   COALESCE(h.nombres, "") AS nombres,
-                   COALESCE(h.apellidos, "") AS apellidos
+                   COALESCE(a.nombreAlojamiento, \'Alojamiento no disponible\') AS nombreAlojamiento,
+                   COALESCE(h.nombres, \'\') AS nombres,
+                   COALESCE(h.apellidos, \'\') AS apellidos
             FROM vw_gestalo_estancias e
             LEFT JOIN vw_gestalo_alojamientos a
               ON a.idEmpresa = e.idEmpresa AND a.idAlojamiento = e.idAlojamiento

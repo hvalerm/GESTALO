@@ -22,6 +22,8 @@ SELECT idAlojamiento, idEmpresa, idInmueble, nombreAlojamiento, tipoMoneda,
        precio, disponible, habilitado, descripcion, eliminado, fechaEliminacion
 FROM alojamientos;
 
+-- Para instalaciones existentes con esta vista antigua, aplicar
+-- actualizar_vw_gestalo_estancias.sql en vez de volver a ejecutar este archivo.
 CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_estancias AS
 SELECT idEstancia, idEmpresa, idAlojamiento, idHuespedTitular, previstoCheckIn,
        previstoCheckOut, checkIn, checkOut, estado

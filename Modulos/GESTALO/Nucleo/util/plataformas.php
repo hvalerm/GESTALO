@@ -86,6 +86,7 @@ function gestaloGuardarPlataformas(PDO $pdo, int $idEmpresa, array $seleccion, a
                 $actualizar->execute([$elegida, $idEmpresa, $plataforma['idPlataforma']]);
             }
         }
+
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
@@ -93,6 +94,21 @@ function gestaloGuardarPlataformas(PDO $pdo, int $idEmpresa, array $seleccion, a
         }
         throw $e;
     }
+}
+
+function gestaloPlataformasRecienSeleccionadas(array $catalogo, array $seleccion): array
+{
+    $ids = gestaloValidarPlataformas($seleccion, $catalogo);
+    $idsRecientes = [];
+    foreach ($catalogo as $plataforma) {
+        $idPlataforma = (int) $plataforma['idPlataforma'];
+        if ((int) $plataforma['habilitado'] !== 1
+            && in_array($idPlataforma, $ids, true)
+            && !gestaloEsPlataformaDirecta($plataforma['nombrePlataforma'])) {
+            $idsRecientes[] = $idPlataforma;
+        }
+    }
+    return $idsRecientes;
 }
 
 function gestaloPlataformasHabilitadas(PDO $pdo, int $idEmpresa): array

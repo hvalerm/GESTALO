@@ -120,4 +120,13 @@ gestaloGuardarPlataformas($pdo, 3, [], gestaloListarPlataformas($pdo, 3));
 comprobarPlataformas((int) $pdo->query('SELECT COUNT(*) FROM empresas_plataformas WHERE idEmpresa = 3 AND idPlataforma = 4')->fetchColumn() === 0,
     'Guardar creó un vínculo inexistente para Directo.');
 
+$catalogoReciente = [
+    ['idPlataforma' => 1, 'nombrePlataforma' => 'Airbnb', 'habilitado' => 0, 'registrada' => 1],
+    ['idPlataforma' => 2, 'nombrePlataforma' => 'Booking', 'habilitado' => 0, 'registrada' => 1],
+    ['idPlataforma' => 3, 'nombrePlataforma' => 'Vrbo', 'habilitado' => 1, 'registrada' => 1],
+    ['idPlataforma' => 4, 'nombrePlataforma' => 'Directo', 'habilitado' => 0, 'registrada' => 1],
+];
+comprobarPlataformas(gestaloPlataformasRecienSeleccionadas($catalogoReciente, ['1', '2']) === [1, 2],
+    'La cola de configuración no incluye solo plataformas recién seleccionadas.');
+
 echo "Pruebas de plataformas correctas.\n";

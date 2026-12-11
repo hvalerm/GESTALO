@@ -138,6 +138,13 @@ el mismo formulario y requieren la misma confirmacion.
 En Elegir, Directo aparece con su estado actual y su casilla deshabilitada.
 Guardar otras plataformas conserva ese estado, aunque la casilla deshabilitada
 no se envie; el servidor rechaza intentos de incluir Directo en la seleccion.
+Cuando Guardar habilita plataformas por primera vez, el acceso inicia una cola
+de configuracion. Redirige secuencialmente a Configurar con cada plataforma
+recién habilitada, sin incluir Directo ni plataformas que ya estaban
+habilitadas. Configurar carga los datos existentes si los hay y ofrece la
+esquina superior derecha "Omitir por ahora". Guardar u omitir avanza a la
+siguiente plataforma y presenta un mensaje positivo sobre que las elecciones
+ya quedaron guardadas.
 
 Mis plataformas > Configurar permite seleccionar una plataforma habilitada
 de la empresa y crear o editar su unica configuracion de cobro. Porcentaje

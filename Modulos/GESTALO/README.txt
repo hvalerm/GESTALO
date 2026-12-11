@@ -87,6 +87,11 @@ Configuracion > Mis plataformas > Elegir permite seleccionar varias plataformas
 del catalogo para la empresa y desmarcarlas posteriormente. El cambio se
 confirma y guarda atomicamente; desmarcar conserva el vinculo deshabilitado.
 El filtro por nombre y su tacho SVG no modifican las plataformas seleccionadas.
+Al guardar, las plataformas habilitadas por primera vez forman una cola de
+configuracion. Elegir redirige secuencialmente a Configurar para cada una,
+cargando una configuracion existente o permitiendo crear una nueva.
+Configurar muestra un mensaje positivo de bienvenida y un enlace superior
+Omitir por ahora; omitir o guardar avanza a la siguiente plataforma de la cola.
 Mis plataformas > Configurar crea o edita una unica configuracion de cobro
 por plataforma habilitada, con frecuencia compatible con la modalidad.
 Incluye metodo de pago del cargo y referencia externa opcionales; gratuito
@@ -252,6 +257,13 @@ Instalacion
    no usarla como migracion ni ejecutarla sobre una base existente.
    Para una base existente sin estas interfaces, instalar una sola vez
    Nucleo/util/interfaces.sql en la base GESTALO, previa revision y respaldo.
+   Si la vista vw_gestalo_estancias ya existia antes de incorporar las fechas
+   previstas, actualizar solo esa vista con
+   Nucleo/util/actualizar_vw_gestalo_estancias.sql. Confirmar que
+   estancias.previstoCheckIn y estancias.previstoCheckOut existen antes de
+   ejecutarlo; el script no modifica tablas ni permisos. Revisar antes y
+   despues el DEFINER de la vista y sus permisos sobre las tablas. Si falta
+   otra vista indicada por el error de la pagina, instalar solo esa interfaz.
    En una instalacion nueva, el SQL de referencia ya incluye las mismas
    vistas y procedimiento: no instalar las interfaces por segunda vez.
    El instalador necesita CREATE VIEW y CREATE ROUTINE en GESTALO y SELECT

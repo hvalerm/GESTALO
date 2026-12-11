@@ -33,11 +33,19 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
             $pdo = getGestaloPDO();
             if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'plataformas_elegir', $idEmpresa, $empresa['nombre_empresa'])) {
                 gestaloGuardarPlataformas($pdo, $idEmpresa, $_POST['plataformas'], $confirmacion['antes']);
+                $recientes = gestaloPlataformasRecienSeleccionadas($confirmacion['antes'], $_POST['plataformas']);
                 $_SESSION['gestalo_plataformas'][$idEmpresa] = $confirmacion['sinCambios']
                     ? 'No hay cambios que guardar.' : 'Las plataformas se guardaron correctamente.';
                 $parametros = ['empresa' => $idEmpresa];
                 if (($_GET['embed'] ?? null) === '1') {
                     $parametros['embed'] = '1';
+                }
+                if ($recientes) {
+                    $_SESSION['gestalo_configuracion_plataformas'][$idEmpresa] = $recientes;
+                    $parametros['idPlataforma'] = $recientes[0];
+                    $parametros['flujo'] = '1';
+                    header('Location: ../Configurar/configurar.php?' . http_build_query($parametros), true, 303);
+                    exit;
                 }
                 header('Location: elegir.php?' . http_build_query($parametros), true, 303);
                 exit;
