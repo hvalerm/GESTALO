@@ -99,3 +99,19 @@ Solicitud posterior:
 - Validaciones: php -l y git diff --check correctos. En navegador con HTML y
   JavaScript reales aislados se verificaron los tres estados, filtro con
   opciones ocultas, proteccion de Directo y ausencia de opciones modificables.
+- Nueva solicitud: boton superior izquierdo para restaurar las casillas de la
+  ultima seleccion guardada, con popup de confirmacion antes de descartar los
+  cambios pendientes. Cancelar debe conservar la seleccion en el formulario.
+- Se implemento la recarga con el popup compartido; al cancelar se conservan
+  casillas y filtro, al aceptar se recarga sin escribir y funciona sin JS.
+  Se actualizo la documentacion y se agrego una prueba SQLite enfocada.
+- Validaciones: sintaxis PHP, git diff --check, pruebas SQLite de recarga y
+  plataformas pendientes correctas. Con servidor y base SQLite aislados se
+  probo el flujo en navegador con y sin JavaScript, incluyendo cancelacion,
+  filtro, guardado posterior, confirmacion, Directo y parametro embed.
+- El usuario pidio mover Cargar seleccion guardada a la esquina superior
+  derecha de Plataformas disponibles, junto a Seleccionar todas las plataformas.
+  Se ajusto la disposicion adaptable sin cambiar su accion.
+- Validaciones: php -l, tests/plataformas_recargar.php y git diff --check
+  correctos. En navegador se verifico la posicion en escritorio y que la
+  cabecera no desborde en movil, usando HTML y estilos aislados del formulario.

@@ -18,7 +18,8 @@ if (!is_string($_SESSION['csrf'] ?? null)) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 $csrf = $_SESSION['csrf'];
-$confirmacion = gestaloLeerDecision('plataformas_elegir', $idEmpresa, $csrf);
+$accion = ($_GET['recargar'] ?? null) === '1' ? 'plataformas_recargar' : 'plataformas_elegir';
+$confirmacion = gestaloLeerDecision($accion, $idEmpresa, $csrf);
 $error = $confirmacion['error'];
 $mensaje = $_SESSION['gestalo_plataformas'][$idEmpresa] ?? '';
 unset($_SESSION['gestalo_plataformas'][$idEmpresa]);
@@ -31,7 +32,14 @@ if ($metodo === 'POST' && !$confirmacion['cancelada'] && $error === '') {
     } else {
         try {
             $pdo = getGestaloPDO();
-            if (gestaloConfirmarProcesamiento($confirmacion, $pdo, 'plataformas_elegir', $idEmpresa, $empresa['nombre_empresa'])) {
+            if (gestaloConfirmarProcesamiento($confirmacion, $pdo, $accion, $idEmpresa, $empresa['nombre_empresa'])) {
+                if ($accion === 'plataformas_recargar') {
+                    $_SESSION['gestalo_plataformas'][$idEmpresa] = 'Se cargó la selección guardada.';
+                    $parametros = ['empresa' => $idEmpresa];
+                    if (($_GET['embed'] ?? null) === '1') $parametros['embed'] = '1';
+                    header('Location: elegir.php?' . http_build_query($parametros), true, 303);
+                    exit;
+                }
                 gestaloGuardarPlataformas($pdo, $idEmpresa, $_POST['plataformas'], $confirmacion['antes']);
                 $recientes = gestaloPlataformasRecienSeleccionadas($confirmacion['antes'], $_POST['plataformas']);
                 $_SESSION['gestalo_plataformas'][$idEmpresa] = $confirmacion['sinCambios']
@@ -91,6 +99,12 @@ try {
 if ($error !== '') {
     $confirmacion['pendiente'] = null;
 }
+$parametrosFormulario = ['empresa' => $idEmpresa];
+if (($_GET['embed'] ?? null) === '1') $parametrosFormulario['embed'] = '1';
+$urlGuardar = 'elegir.php?' . http_build_query($parametrosFormulario);
+$urlRecargar = 'elegir.php?' . http_build_query($parametrosFormulario + ['recargar' => '1']);
+$filtro = $accion === 'plataformas_recargar' && is_string($_POST['filtro_plataformas'] ?? null)
+    ? $_POST['filtro_plataformas'] : '';
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -111,9 +125,11 @@ if ($error !== '') {
         legend { font-weight: 600; }
         .opcion { display: block; padding: 8px 0; overflow-wrap: anywhere; }
         .opcion[hidden] { display: none; }
+        .cabecera-plataformas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
+        .seleccion-general { flex: 1 1 240px; min-width: 0; }
         .seleccion-general label { display: block; padding: 8px 0; font-weight: 700; }
         .seleccion-general p { margin: 0 0 8px; font-size: .9em; }
-        .seleccion-general hr { border: 0; border-top: 1px solid #dce4e8; margin: 12px 0; }
+        .separador-plataformas { border: 0; border-top: 1px solid #dce4e8; margin: 12px 0; }
         .filtro-etiqueta { display: block; margin: 0 0 7px; font-weight: 600; }
         .filtro-plataformas { display: flex; gap: 8px; margin-bottom: 18px; }
         .filtro-plataformas input { flex: 1; min-width: 0; padding: 11px; border: 1px solid #aebdc6; border-radius: 7px; font: inherit; }
@@ -122,6 +138,7 @@ if ($error !== '') {
         input[type=checkbox] { width: 18px; height: 18px; vertical-align: middle; margin-right: 8px; }
         button { margin-top: 20px; padding: 11px 18px; border: 0; border-radius: 7px; background: #236d8e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
         .guardar-superior { margin: 0 0 20px; }
+        .cargar-guardadas { margin: 0 0 0 auto; background: #526977; }
         button:hover { filter: brightness(.9); }
         .error { padding: 12px; border-radius: 7px; background: #fff0ef; color: #8c241d; }
         @media (max-width: 560px) { body { padding: 12px; } main { padding: 20px; } }
@@ -137,14 +154,14 @@ if ($error !== '') {
     <?php elseif (!$plataformas): ?>
         <p>No hay plataformas disponibles. Contacta al administrador.</p>
     <?php else: ?>
-        <form method="post">
+        <form id="form-elegir" method="post" action="<?= $h($urlGuardar) ?>">
             <input type="hidden" name="empresa" value="<?= $h($idEmpresa) ?>">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
             <button type="submit" class="guardar-superior">Guardar plataformas</button>
             <div id="controles-filtro" hidden>
                 <label class="filtro-etiqueta" for="filtro-plataformas">Filtrar plataformas</label>
                 <div class="filtro-plataformas">
-                    <input id="filtro-plataformas" type="search" maxlength="50" autocomplete="off" aria-controls="lista-plataformas">
+                    <input id="filtro-plataformas" name="filtro_plataformas" type="search" maxlength="50" autocomplete="off" aria-controls="lista-plataformas" value="<?= $h($filtro) ?>">
                     <button id="limpiar-filtro-plataformas" type="button" title="Borrar filtro" aria-label="Borrar filtro">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
                     </button>
@@ -152,11 +169,14 @@ if ($error !== '') {
             </div>
             <fieldset>
                 <legend>Plataformas disponibles</legend>
-                <div id="seleccion-general" class="seleccion-general" hidden>
-                    <label for="seleccionar-todas"><input id="seleccionar-todas" type="checkbox" aria-controls="lista-plataformas" aria-describedby="ayuda-seleccion-general">Seleccionar todas las plataformas</label>
-                    <p id="ayuda-seleccion-general">Incluye las plataformas ocultas por el filtro; Directo no se modifica. <span id="estado-seleccion-general" role="status"></span></p>
-                    <hr>
+                <div class="cabecera-plataformas">
+                    <div id="seleccion-general" class="seleccion-general" hidden>
+                        <label for="seleccionar-todas"><input id="seleccionar-todas" type="checkbox" aria-controls="lista-plataformas" aria-describedby="ayuda-seleccion-general">Seleccionar todas las plataformas</label>
+                        <p id="ayuda-seleccion-general">Incluye las plataformas ocultas por el filtro; Directo no se modifica. <span id="estado-seleccion-general" role="status"></span></p>
+                    </div>
+                    <button class="cargar-guardadas" type="submit" formaction="<?= $h($urlRecargar) ?>">Cargar selección guardada</button>
                 </div>
+                <hr class="separador-plataformas">
                 <div id="lista-plataformas">
                 <?php foreach ($plataformas as $plataforma): ?>
                     <label class="opcion">
@@ -208,6 +228,7 @@ if ($error !== '') {
             });
             sinResultados.hidden = visibles !== 0;
         });
+        filtroPlataformas.dispatchEvent(new Event('input'));
         filtroPlataformas.addEventListener('keydown', evento => {
             if (evento.key === 'Enter') evento.preventDefault();
         });

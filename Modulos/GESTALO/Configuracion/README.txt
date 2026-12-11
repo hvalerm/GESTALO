@@ -129,6 +129,11 @@ cancelar no escribe. Las seleccionadas nuevas se vinculan habilitadas y las
 desmarcadas se deshabilitan sin borrar el vinculo. El guardado vuelve a
 validar la seleccion y los datos confirmados en una transaccion con bloqueo.
 El catalogo global no se edita desde este acceso.
+El boton Cargar seleccion guardada, arriba a la derecha de Plataformas
+disponibles, pide confirmacion antes de descartar
+los cambios de casillas sin guardar y volver a cargar la seleccion de la
+empresa. Cancelar conserva las casillas y el filtro; confirmar no escribe en
+la base de datos. El boton y el popup tambien funcionan sin JavaScript.
 El filtro de texto busca por nombre sin distinguir mayusculas ni acentos;
 el tacho SVG lo limpia sin cambiar las casillas seleccionadas. Las opciones
 ocultas conservan su seleccion al guardar. Sin JavaScript se muestra el

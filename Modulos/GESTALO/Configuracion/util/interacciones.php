@@ -50,7 +50,7 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
         <div class="gestalo-modal-fondo">
             <dialog open class="gestalo-dialogo" aria-modal="true" aria-labelledby="gestalo-titulo" aria-describedby="gestalo-pregunta">
                 <h2 id="gestalo-titulo"><?= $h($pendiente['titulo']) ?></h2>
-                <p id="gestalo-pregunta">¿Deseas confirmar esta acción?</p>
+                <p id="gestalo-pregunta"><?= $h($pendiente['pregunta'] ?? '¿Deseas confirmar esta acción?') ?></p>
                 <?php if ($pendiente['sinCambios']): ?><p>No hay cambios en los datos. Aceptar no realizará modificaciones.</p><?php endif; ?>
                 <dl>
                     <?php foreach ($pendiente['detalles'] as $detalle): ?>

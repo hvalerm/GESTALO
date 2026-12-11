@@ -87,6 +87,8 @@ Configuracion > Mis plataformas > Elegir permite seleccionar varias plataformas
 del catalogo para la empresa y desmarcarlas posteriormente. El cambio se
 confirma y guarda atomicamente; desmarcar conserva el vinculo deshabilitado.
 El filtro por nombre y su tacho SVG no modifican las plataformas seleccionadas.
+El boton Cargar seleccion guardada permite descartar los cambios de casillas
+tras confirmarlos; cancelar conserva la seleccion y el filtro.
 La casilla general muestra el estado total o parcial y marca o desmarca todas
 las plataformas modificables, incluso las ocultas por el filtro, excepto Directo.
 Al guardar, las plataformas que estaban deshabilitadas forman una cola de
@@ -369,6 +371,8 @@ procedimiento; recibe GESTALO_TEST_MYSQL_PORT, GESTALO_TEST_MYSQL_DB,
 GESTALO_TEST_MYSQL_USER y GESTALO_TEST_MYSQL_PASS.
 php tests\plataformas_pendientes.php usa PDO SQLite en memoria para verificar
 la deteccion de plataformas pendientes sin conectarse a MySQL.
+php tests\plataformas_recargar.php verifica la confirmacion y cancelacion de
+la recarga de la seleccion con PDO SQLite en memoria.
 La vista previa y sus pruebas de interfaz se retiraron. Utilizar el
 anfitrion real para probar el modulo con una base autorizada.
 Falta validar la integracion instalada con cuentas de prueba del anfitrion.

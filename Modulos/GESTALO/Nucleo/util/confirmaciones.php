@@ -188,6 +188,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             return ['datos' => $datos, 'antes' => $actual, 'titulo' => 'Guardar configuración de plataforma',
                 'detalles' => $detalles, 'sinCambios' => $actual['configuracion'] !== null
                     && array_intersect_key($actual['configuracion'], $configuracion) === $configuracion];
+        case 'plataformas_recargar':
         case 'plataformas_elegir':
             $antes = gestaloListarPlataformas($pdo, $idEmpresa);
             $idsEditables = gestaloValidarPlataformas($_POST['plataformas'] ?? [], $antes);
@@ -204,15 +205,27 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                     $nuevas[] = $plataforma['nombrePlataforma'];
                 }
             }
+            $datos = ['plataformas' => array_map('strval', $idsEditables)];
+            if ($accion === 'plataformas_recargar') {
+                $filtro = $_POST['filtro_plataformas'] ?? '';
+                if (!is_string($filtro) || mb_strlen($filtro, 'UTF-8') > 50) {
+                    throw new InvalidArgumentException('El filtro de plataformas no es válido.');
+                }
+                $datos['filtro_plataformas'] = $filtro;
+            }
+            $seleccionAnterior = $accion === 'plataformas_recargar' ? $nuevas : $anteriores;
+            $seleccionNueva = $accion === 'plataformas_recargar' ? $anteriores : $nuevas;
             return [
-                'datos' => ['plataformas' => array_map('strval', $idsEditables)],
+                'datos' => $datos,
                 'antes' => $antes,
-                'titulo' => 'Guardar plataformas',
+                'titulo' => $accion === 'plataformas_recargar' ? 'Cargar selección guardada' : 'Guardar plataformas',
+                ...($accion === 'plataformas_recargar' ? ['pregunta' => '¿Deseas descartar los cambios sin guardar y cargar la selección guardada?'] : []),
                 'sinCambios' => $idsAnteriores === $ids,
                 'detalles' => [
                     ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
-                    ['etiqueta' => 'Plataformas seleccionadas', 'anterior' => $anteriores ? implode(', ', $anteriores) : 'Ninguna',
-                        'nuevo' => $nuevas ? implode(', ', $nuevas) : 'Ninguna'],
+                    ['etiqueta' => 'Plataformas seleccionadas',
+                        'anterior' => $seleccionAnterior ? implode(', ', $seleccionAnterior) : 'Ninguna',
+                        'nuevo' => $seleccionNueva ? implode(', ', $seleccionNueva) : 'Ninguna'],
                 ],
             ];
         case 'personal_eliminar':
