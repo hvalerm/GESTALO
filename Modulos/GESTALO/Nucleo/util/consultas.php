@@ -579,7 +579,8 @@ function gestaloValidarDatosHuesped(
     ?string $correo,
     ?string $direccion,
     ?string $tipoAnterior = null,
-    ?string $nacionalidadAnterior = null
+    ?string $nacionalidadAnterior = null,
+    string $entidad = 'huésped'
 ): array {
     $nombres = trim($nombres);
     $apellidos = trim($apellidos);
@@ -593,7 +594,7 @@ function gestaloValidarDatosHuesped(
     if ($idEmpresa < 1 || $nombres === '' || mb_strlen($nombres, 'UTF-8') > 100
         || $apellidos === '' || mb_strlen($apellidos, 'UTF-8') > 100
         || $numeroDocumento === '' || mb_strlen($numeroDocumento, 'UTF-8') > 30) {
-        throw new InvalidArgumentException('Completa los datos obligatorios del huésped con valores válidos.');
+        throw new InvalidArgumentException('Completa los datos obligatorios del ' . $entidad . ' con valores válidos.');
     }
     if ($fechaNacimiento !== null && $fechaNacimiento !== '') {
         $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', $fechaNacimiento);
@@ -635,6 +636,156 @@ function gestaloValidarDatosHuesped(
         'correo' => $correo,
         'direccion' => $direccion,
     ];
+}
+
+function gestaloCrearPersonal(PDO $pdo, int $idEmpresa, array $datos): int
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $stmt = $pdo->prepare(
+            'INSERT INTO vw_gestalo_personal
+             (idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
+              fechaNacimiento, nacionalidad, telefono, correo, direccion)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $idEmpresa, $datos['nombres'], $datos['apellidos'], $datos['tipoDocumento'],
+            $datos['numeroDocumento'], $datos['fechaNacimiento'], $datos['nacionalidad'],
+            $datos['telefono'], $datos['correo'], $datos['direccion'],
+        ]);
+        $idPersonal = (int) $pdo->lastInsertId();
+        $pdo->commit();
+        return $idPersonal;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
+function gestaloListarPersonal(PDO $pdo, int $idEmpresa, string $buscar = '', string $documento = ''): array
+{
+    if ($idEmpresa < 1 || mb_strlen($buscar, 'UTF-8') > 100 || mb_strlen($documento, 'UTF-8') > 30) {
+        throw new InvalidArgumentException('Los filtros de personal no son válidos.');
+    }
+    $sql = 'SELECT idPersonal, nombres, apellidos, tipoDocumento, numeroDocumento, habilitado
+            FROM vw_gestalo_personal WHERE idEmpresa = ? AND eliminado = 0';
+    $parametros = [$idEmpresa];
+    if ($buscar !== '') {
+        $sql .= ' AND (nombres LIKE ? OR apellidos LIKE ?)';
+        $parametros[] = '%' . $buscar . '%';
+        $parametros[] = '%' . $buscar . '%';
+    }
+    if ($documento !== '') {
+        $sql .= ' AND numeroDocumento LIKE ?';
+        $parametros[] = '%' . $documento . '%';
+    }
+    $stmt = $pdo->prepare($sql . ' ORDER BY apellidos, nombres, idPersonal');
+    $stmt->execute($parametros);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function gestaloBuscarPersonal(PDO $pdo, int $idEmpresa, int $idPersonal, bool $bloquear = false): ?array
+{
+    if ($idEmpresa < 1 || $idPersonal < 1) {
+        throw new InvalidArgumentException('El personal indicado no es válido.');
+    }
+    $sql = 'SELECT nombres, apellidos, tipoDocumento, numeroDocumento, habilitado
+            FROM vw_gestalo_personal WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 0';
+    if ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+        $sql .= ' FOR UPDATE';
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$idEmpresa, $idPersonal]);
+    $personal = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($personal === false) {
+        return null;
+    }
+    $personal['habilitado'] = (string) $personal['habilitado'];
+    return $personal;
+}
+
+function gestaloBuscarDatosPersonal(PDO $pdo, int $idEmpresa, int $idPersonal, bool $bloquear = false): ?array
+{
+    if ($idEmpresa < 1 || $idPersonal < 1) {
+        throw new InvalidArgumentException('El personal indicado no es válido.');
+    }
+    $sql = 'SELECT nombres, apellidos, tipoDocumento, numeroDocumento, fechaNacimiento,
+                   nacionalidad, telefono, correo, direccion
+            FROM vw_gestalo_personal WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 0';
+    if ($bloquear && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+        $sql .= ' FOR UPDATE';
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$idEmpresa, $idPersonal]);
+    $personal = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $personal === false ? null : $personal;
+}
+
+function gestaloActualizarPersonal(PDO $pdo, int $idEmpresa, int $idPersonal, array $datos, array $confirmado): bool
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actual = gestaloBuscarDatosPersonal($pdo, $idEmpresa, $idPersonal, true);
+        if ($actual === null || $actual !== $confirmado) {
+            throw new DomainException('El personal cambió o ya no está disponible. Revisa y solicita nuevamente la acción.');
+        }
+        $validados = gestaloValidarDatosHuesped(
+            $idEmpresa, $datos['nombres'], $datos['apellidos'], $datos['tipoDocumento'],
+            $datos['numeroDocumento'], $datos['fechaNacimiento'], $datos['nacionalidad'],
+            $datos['telefono'], $datos['correo'], $datos['direccion'],
+            $actual['tipoDocumento'], $actual['nacionalidad'], 'personal'
+        );
+        if ($actual !== $validados) {
+            $stmt = $pdo->prepare(
+                'UPDATE vw_gestalo_personal
+                 SET nombres = ?, apellidos = ?, tipoDocumento = ?, numeroDocumento = ?,
+                     fechaNacimiento = ?, nacionalidad = ?, telefono = ?, correo = ?, direccion = ?
+                 WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 0'
+            );
+            $stmt->execute([
+                $validados['nombres'], $validados['apellidos'], $validados['tipoDocumento'],
+                $validados['numeroDocumento'], $validados['fechaNacimiento'], $validados['nacionalidad'],
+                $validados['telefono'], $validados['correo'], $validados['direccion'], $idEmpresa, $idPersonal,
+            ]);
+        }
+        $pdo->commit();
+        return $actual !== $validados;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
+function gestaloCambiarHabilitadoPersonal(PDO $pdo, int $idEmpresa, int $idPersonal, bool $habilitado, array $confirmado): bool
+{
+    $pdo->beginTransaction();
+    try {
+        gestaloBloquearEmpresa($pdo, $idEmpresa);
+        $actual = gestaloBuscarPersonal($pdo, $idEmpresa, $idPersonal, true);
+        if ($actual === null || $actual !== $confirmado) {
+            throw new DomainException('El personal cambió o ya no está disponible. Revisa y solicita nuevamente la acción.');
+        }
+        $estado = $habilitado ? '1' : '0';
+        if ($actual['habilitado'] !== $estado) {
+            $stmt = $pdo->prepare(
+                'UPDATE vw_gestalo_personal SET habilitado = ? WHERE idEmpresa = ? AND idPersonal = ? AND eliminado = 0'
+            );
+            $stmt->execute([$estado, $idEmpresa, $idPersonal]);
+        }
+        $pdo->commit();
+        return $actual['habilitado'] !== $estado;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
 }
 
 function gestaloListarHuespedes(PDO $pdo, int $idEmpresa, string $buscar = '', string $documento = ''): array

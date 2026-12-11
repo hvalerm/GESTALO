@@ -212,9 +212,72 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                         'nuevo' => $nuevas ? implode(', ', $nuevas) : 'Ninguna'],
                 ],
             ];
+        case 'personal_eliminar':
+            $id = $entero('idPersonal');
+            $asignaciones = $_POST['asignaciones'] ?? [];
+            if (!is_array($asignaciones)) {
+                throw new InvalidArgumentException('La asignación de tareas no es válida.');
+            }
+            $preparacion = gestaloPrepararEliminacionPersonal($pdo, $idEmpresa, $id, $asignaciones);
+            $detalles = [
+                ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                ['etiqueta' => 'Personal a eliminar', 'nuevo' => trim($preparacion['personal']['nombres'] . ' ' . $preparacion['personal']['apellidos'])
+                    . ' — ' . $preparacion['personal']['tipoDocumento'] . ' ' . $preparacion['personal']['numeroDocumento']],
+            ];
+            foreach ($preparacion['destinos'] as $destino) {
+                if ($destino['habilitado'] === '0') {
+                    $detalles[] = ['etiqueta' => 'Advertencia: personal inhabilitado',
+                        'nuevo' => trim($destino['nombres'] . ' ' . $destino['apellidos'])
+                            . ' — ' . $destino['tipoDocumento'] . ' ' . $destino['numeroDocumento']
+                            . ' está INHABILITADO y se habilitará si confirmas.'];
+                }
+            }
+            foreach ($preparacion['tareas'] as $tarea) {
+                $destino = $preparacion['asignaciones'][$tarea['idTarea']];
+                $nombre = $destino === '' ? 'Sin asignar' : trim($preparacion['destinos'][$destino]['nombres']
+                    . ' ' . $preparacion['destinos'][$destino]['apellidos']) . ' — '
+                    . $preparacion['destinos'][$destino]['tipoDocumento'] . ' ' . $preparacion['destinos'][$destino]['numeroDocumento'];
+                $detalles[] = ['etiqueta' => 'Tarea: ' . $tarea['descripcion'],
+                    'nuevo' => $tarea['fechaYHora'] . ' — ' . $tarea['estado'] . ' — destino: ' . $nombre];
+            }
+            return ['datos' => ['idPersonal' => (string) $id, 'asignaciones' => $preparacion['asignaciones']],
+                'antes' => $preparacion, 'titulo' => 'Eliminar personal',
+                'detalles' => $detalles, 'sinCambios' => false];
+        case 'personal_habilitar':
+            $id = $entero('idPersonal');
+            $estado = $_POST['habilitado'] ?? null;
+            if (!in_array($estado, ['0', '1'], true)) {
+                throw new InvalidArgumentException('El estado indicado no es válido.');
+            }
+            $actual = gestaloBuscarPersonal($pdo, $idEmpresa, $id);
+            if ($actual === null) {
+                throw new DomainException('El personal no existe, fue eliminado o no pertenece a esta empresa.');
+            }
+            return [
+                'datos' => ['idPersonal' => (string) $id, 'habilitado' => $estado],
+                'antes' => $actual,
+                'titulo' => $estado === '1' ? 'Habilitar personal' : 'Inhabilitar personal',
+                'sinCambios' => $actual['habilitado'] === $estado,
+                'detalles' => [
+                    ['etiqueta' => 'Empresa', 'nuevo' => $nombreEmpresa],
+                    ['etiqueta' => 'Personal', 'nuevo' => trim($actual['nombres'] . ' ' . $actual['apellidos'])],
+                    ['etiqueta' => 'Documento', 'nuevo' => $actual['tipoDocumento'] . ' ' . $actual['numeroDocumento']],
+                    ['etiqueta' => 'Estado', 'anterior' => $actual['habilitado'] === '1' ? 'Habilitado' : 'Inhabilitado',
+                        'nuevo' => $estado === '1' ? 'Habilitado' : 'Inhabilitado'],
+                ],
+            ];
+        case 'personal_crear':
+        case 'personal_actualizar':
         case 'huesped_crear':
         case 'huesped_actualizar':
         case 'huesped_vetar':
+            if (in_array($accion, ['personal_crear', 'personal_actualizar'], true)) {
+                foreach (['fechaNacimiento', 'nacionalidad', 'telefono', 'correo', 'direccion'] as $campo) {
+                    if (isset($_POST[$campo]) && !is_string($_POST[$campo])) {
+                        throw new InvalidArgumentException('Los datos del personal no son válidos.');
+                    }
+                }
+            }
             if ($accion === 'huesped_vetar') {
                 $id = $entero('idHuesped');
                 $estado = $_POST['vetado'] ?? null;
@@ -234,11 +297,15 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
             }
             $tipoAnterior = null;
             $nacionalidadAnterior = null;
-            if ($accion === 'huesped_actualizar') {
-                $id = $entero('idHuesped');
-                $actual = gestaloBuscarHuesped($pdo, $idEmpresa, $id);
+            if (in_array($accion, ['huesped_actualizar', 'personal_actualizar'], true)) {
+                $esPersonal = $accion === 'personal_actualizar';
+                $id = $entero($esPersonal ? 'idPersonal' : 'idHuesped');
+                $actual = $esPersonal ? gestaloBuscarDatosPersonal($pdo, $idEmpresa, $id)
+                    : gestaloBuscarHuesped($pdo, $idEmpresa, $id);
                 if ($actual === null) {
-                    throw new DomainException('El huésped no existe o no pertenece a esta empresa.');
+                    throw new DomainException($esPersonal
+                        ? 'El personal no existe, fue eliminado o no pertenece a esta empresa.'
+                        : 'El huésped no existe o no pertenece a esta empresa.');
                 }
                 $tipoAnterior = $actual['tipoDocumento'];
                 $nacionalidadAnterior = $actual['nacionalidad'];
@@ -255,7 +322,8 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 array_key_exists('correo', $_POST) ? (is_string($_POST['correo']) ? $_POST['correo'] : null) : null,
                 array_key_exists('direccion', $_POST) ? (is_string($_POST['direccion']) ? $_POST['direccion'] : null) : null,
                 $tipoAnterior,
-                $nacionalidadAnterior
+                $nacionalidadAnterior,
+                in_array($accion, ['personal_crear', 'personal_actualizar'], true) ? 'personal' : 'huésped'
             );
             $datos = $datosHuesped;
             $etiquetas = [
@@ -269,10 +337,11 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
                 'correo' => 'Correo',
                 'direccion' => 'Dirección',
             ];
-            if ($accion === 'huesped_actualizar') {
-                $datos['idHuesped'] = (string) $id;
+            if (in_array($accion, ['huesped_actualizar', 'personal_actualizar'], true)) {
+                $esPersonal = $accion === 'personal_actualizar';
+                $datos[$esPersonal ? 'idPersonal' : 'idHuesped'] = (string) $id;
                 $antes = array_intersect_key($actual, $etiquetas);
-                $identificacion = ['Huésped (ID)' => (string) $id];
+                $identificacion = [$esPersonal ? 'Personal (ID)' : 'Huésped (ID)' => (string) $id];
                 $despues = $datosHuesped;
             } else {
                 $antes = null;
@@ -487,6 +556,7 @@ function gestaloDatosConfirmacion(PDO $pdo, string $accion, int $idEmpresa, stri
         'inmueble_crear' => 'Crear inmueble', 'alojamiento_crear' => 'Crear alojamiento',
         'inmueble_actualizar' => 'Guardar datos del inmueble', 'alojamiento_actualizar' => 'Guardar datos del alojamiento',
         'inmueble_habilitar' => 'Cambiar estado del inmueble', 'alojamiento_habilitar' => 'Cambiar estado del alojamiento',
+        'personal_crear' => 'Crear personal', 'personal_actualizar' => 'Guardar datos del personal',
         'huesped_crear' => 'Crear huésped', 'huesped_actualizar' => 'Guardar datos del huésped',
         'huesped_vetar' => 'Cambiar estado del huésped',
         'estancias_modificar' => 'Modificar estancia', 'estancias_confirmar' => 'Confirmar reserva',

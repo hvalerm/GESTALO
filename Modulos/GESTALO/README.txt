@@ -150,6 +150,33 @@ eliminar su alojamiento por separado: el acceso dirige a eliminar el inmueble
 completo, con confirmacion y borrado logico conjunto. Estas restricciones se
 revalidan en servidor y dentro de las transacciones, no solo en la pantalla.
 
+Configuracion > Mi personal > Crear registra nombres, apellidos, tipo y
+numero de documento obligatorios; fecha de nacimiento, nacionalidad, telefono,
+correo y direccion son opcionales. Usa los catalogos y controles de
+documento y nacionalidad de huespedes, confirmacion previa y guardado
+transaccional por empresa mediante vw_gestalo_personal. La base instalada
+requiere personal.tipoDocumento VARCHAR(60) y nacionalidad VARCHAR(50).
+Habilitar/Inhabilitar filtra el personal no eliminado por nombre o documento
+y cambia solo personal.habilitado, mediante confirmacion y revalidacion bajo
+bloqueo. Crear inicia habilitado segun el valor predeterminado de la base.
+La base debe tener personal.habilitado BOOLEAN NOT NULL DEFAULT 1.
+Actualizar datos permite editar los mismos datos personales sin cambiar el
+estado de habilitacion. La confirmacion compara valores anteriores y nuevos;
+el guardado revalida y verifica los datos confirmados bajo bloqueo.
+Eliminar muestra las tareas pendientes o en proceso para asignarlas
+individualmente a otro personal de la empresa o dejarlas sin asignar. Un
+selector general aplica un destino a todas; si difieren muestra Personalizado.
+Los destinos inhabilitados se indican y la confirmacion advierte que se
+habilitaran. La reasignacion, habilitacion necesaria y eliminacion logica son
+atomicas; tareas completadas o eliminadas permanecen intactas. Cancelar no
+guarda. El evento de purga existente puede borrar fisicamente el personal
+tras seis meses si ya no quedan dependencias. Se requiere que
+personal_tarea.idPersonal admita NULL y este instalada vw_gestalo_personal_tarea.
+El SQL de referencia aun contiene triggers de auditoria de personal que
+referencian paisEmisorDocumento, ausente de la tabla actual. El responsable
+del esquema debe corregirlos y verificar la base instalada antes de usar
+Crear; este modulo no modifica triggers ni tablas.
+
 Configuracion > Mis huespedes permite Crear, Actualizar datos y Vetar/Permitir.
 Crear exige nombres, apellidos, tipo y numero de documento. Tipo de documento
 es un combo filtrable por sigla y pais, con SVG para limpiar solo el filtro.
@@ -235,15 +262,25 @@ Instalacion
    vw_gestalo_modulos, vw_gestalo_estancias y vw_gestalo_plataformas;
    SELECT, INSERT y UPDATE en vw_gestalo_empresas_plataformas,
    vw_gestalo_empresas_plataformas_configuracion y en
-   vw_gestalo_inmuebles, vw_gestalo_alojamientos y vw_gestalo_huespedes; y EXECUTE en
+   vw_gestalo_inmuebles, vw_gestalo_alojamientos y vw_gestalo_huespedes;
+   SELECT, INSERT y UPDATE en vw_gestalo_personal; SELECT y UPDATE en
+   vw_gestalo_personal_tarea; y EXECUTE en
    sp_gestalo_bloquear_empresa y sp_gestalo_bloquear_plataformas. En una
    instalacion que ya tenga interfaces anteriores, instalar solo las vistas
    y procedimientos que falten, incluidas vw_gestalo_huespedes y
-   vw_gestalo_empresas_plataformas_configuracion, sin repetir
+   vw_gestalo_empresas_plataformas_configuracion, vw_gestalo_personal y
+   vw_gestalo_personal_tarea, sin repetir
    objetos existentes. No conceder acceso directo a tablas GESTALO
    ni permitirlo por permisos globales o de toda la base. El anfitrion
    conserva sus permisos y controles propios. Las vistas no reemplazan la
    autorizacion ni los filtros de la aplicacion por empresa.
+   Si ya existe vw_gestalo_personal sin habilitado, actualizar solamente esa
+   vista para exponer el campo, despues de verificar que la tabla lo contiene.
+   Conservar su DEFINER, SQL SECURITY y permisos. No reinstalar todas las
+   interfaces ni modificar tablas desde el modulo.
+   Antes de instalar la vista de tareas, verificar que
+   personal_tarea.idPersonal admita NULL y que los triggers de auditoria sean
+   compatibles con el esquema; el administrador gestiona esos cambios.
    Para actualizar Configurar en instalaciones existentes, el administrador
    debe verificar primero que la tabla tenga metodoPagoCargo y
    referenciaPagoExterna y actualizar solo la definicion existente de
@@ -279,6 +316,11 @@ antiguos al editar. No requiere una base de datos.
 php tests\nacionalidades.php verifica cobertura de los 195 paises, etiquetas
 completas, NULL opcional, limite UTF-8 de 50 caracteres, compatibilidad de
 codigos antiguos y controles independientes. No requiere una base de datos.
+
+php tests\personal.php verifica validacion, listado y confirmaciones de Crear,
+Habilitar/Inhabilitar, Actualizar datos y Eliminar con SQLite; si se configuran las variables
+GESTALO_TEST_DB_* tambien verifica las escrituras mediante la vista en una
+base MySQL temporal aislada.
 
 php tests\confirmaciones.php verifica los flujos de confirmacion,
 cancelacion, integridad, expiracion, revalidacion y ausencia de escrituras

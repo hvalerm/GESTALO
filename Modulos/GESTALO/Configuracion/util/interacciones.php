@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../Nucleo/util/confirmaciones.php';
 
-function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?array $seleccionEliminacion = null): void
+function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?array $seleccionEliminacion = null, ?array $seleccionPersonal = null): void
 {
     $pendiente = $estado['pendiente'] ?? null;
     $cancelada = $estado['cancelada'] ?? false;
@@ -31,6 +31,12 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
         .gestalo-opciones-eliminacion .decisiones { flex-direction: column; margin-top: 20px; }
         .gestalo-dialogo button[value=todos], #gestalo-limpiar-filtro { background: #b52b2b; }
         .gestalo-dialogo button:disabled { opacity: .6; cursor: not-allowed; }
+        .gestalo-tarea-personal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, 1fr); gap: 12px; align-items: center; margin: 14px 0; }
+        .gestalo-tarea-personal label { margin: 0; overflow-wrap: anywhere; }
+        .gestalo-estado-habilitado { color: #24743b; }
+        .gestalo-estado-inhabilitado { color: #b52b2b; }
+        .gestalo-dialogo select.gestalo-estado-habilitado { color: #24743b; }
+        .gestalo-dialogo select.gestalo-estado-inhabilitado { color: #b52b2b; }
         .gestalo-notificacion { position: fixed; z-index: 1100; bottom: 20px; left: 50%; width: max-content; max-width: calc(100% - 32px); padding: 14px 20px; border-radius: 8px; background: #24743b; color: #fff; text-align: center; overflow-wrap: anywhere; pointer-events: none; animation: gestalo-aviso 4s ease-in-out forwards; }
         .gestalo-procesando { background: #236d8e; animation: none; transform: translateX(-50%); }
         .gestalo-notificacion.cancelada { background: #b52b2b; }
@@ -62,6 +68,47 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
                     <div class="decisiones">
                         <button type="submit" name="gestalo_decision" value="aceptar">Aceptar</button>
                         <button type="submit" name="gestalo_decision" value="cancelar" autofocus>Cancelar</button>
+                    </div>
+                </form>
+            </dialog>
+        </div>
+    <?php elseif ($seleccionPersonal !== null): ?>
+        <div class="gestalo-modal-fondo">
+            <dialog open class="gestalo-dialogo" aria-modal="true" aria-labelledby="gestalo-titulo" aria-describedby="gestalo-pregunta">
+                <h2 id="gestalo-titulo">Reasignar tareas del personal</h2>
+                <p id="gestalo-pregunta">Al eliminar a <strong><?= $h($seleccionPersonal['nombre']) ?></strong>, estas tareas pendientes o en proceso necesitan una nueva asignación.</p>
+                <p>Estado del personal: <span class="gestalo-estado-habilitado">HABILITADO</span> / <span class="gestalo-estado-inhabilitado">INHABILITADO</span>.</p>
+                <form method="post" class="gestalo-decision">
+                    <input type="hidden" name="empresa" value="<?= $h($seleccionPersonal['empresa']) ?>">
+                    <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
+                    <input type="hidden" name="idPersonal" value="<?= $h($seleccionPersonal['idPersonal']) ?>">
+                    <input type="hidden" name="seleccion_token" value="<?= $h($seleccionPersonal['token']) ?>">
+                    <div id="gestalo-asignar-todas" hidden>
+                        <label for="gestalo-destino-todas">Asignar a todas las tareas</label>
+                        <select id="gestalo-destino-todas">
+                            <option value="personalizado" disabled>Personalizado</option>
+                            <option value="">Sin asignar</option>
+                            <?php foreach ($seleccionPersonal['destinos'] as $destino): ?>
+                                <?php $activo = (int) $destino['habilitado'] === 1; ?>
+                                <option value="<?= $h($destino['idPersonal']) ?>" class="<?= $activo ? 'gestalo-estado-habilitado' : 'gestalo-estado-inhabilitado' ?>"><?= $h($destino['nombres'] . ' ' . $destino['apellidos'] . ' — ' . $destino['tipoDocumento'] . ' ' . $destino['numeroDocumento'] . ' — ' . ($activo ? 'HABILITADO' : 'INHABILITADO')) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <?php foreach ($seleccionPersonal['tareas'] as $tarea): ?>
+                        <div class="gestalo-tarea-personal">
+                            <label for="gestalo-tarea-<?= $h($tarea['idTarea']) ?>"><?= $h($tarea['descripcion']) ?><br><?= $h($tarea['fechaYHora'] . ' — ' . $tarea['estado']) ?></label>
+                            <select class="gestalo-destino-tarea" id="gestalo-tarea-<?= $h($tarea['idTarea']) ?>" name="asignaciones[<?= $h($tarea['idTarea']) ?>]">
+                                <option value="">Sin asignar</option>
+                                <?php foreach ($seleccionPersonal['destinos'] as $destino): ?>
+                                    <?php $activo = (int) $destino['habilitado'] === 1; ?>
+                                    <option value="<?= $h($destino['idPersonal']) ?>" class="<?= $activo ? 'gestalo-estado-habilitado' : 'gestalo-estado-inhabilitado' ?>"><?= $h($destino['nombres'] . ' ' . $destino['apellidos'] . ' — ' . $destino['tipoDocumento'] . ' ' . $destino['numeroDocumento'] . ' — ' . ($activo ? 'HABILITADO' : 'INHABILITADO')) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endforeach; ?>
+                    <div class="decisiones">
+                        <button type="submit" name="paso" value="continuar">Continuar</button>
+                        <button type="submit" name="paso" value="cancelar" autofocus>Cancelar</button>
                     </div>
                 </form>
             </dialog>
@@ -126,6 +173,29 @@ function gestaloMostrarInteracciones(?array $estado, string $mensaje = '', ?arra
             const formulario = dialogoGestalo.querySelector('form');
             const cancelar = formulario.querySelector('[value="cancelar"]');
             cancelar.focus();
+            const todas = formulario.querySelector('#gestalo-destino-todas');
+            if (todas) {
+                const individuales = Array.from(formulario.querySelectorAll('.gestalo-destino-tarea'));
+                formulario.querySelector('#gestalo-asignar-todas').hidden = false;
+                const color = combo => {
+                    combo.classList.remove('gestalo-estado-habilitado', 'gestalo-estado-inhabilitado');
+                    const opcion = combo.selectedOptions[0];
+                    if (opcion && opcion.classList.contains('gestalo-estado-habilitado')) combo.classList.add('gestalo-estado-habilitado');
+                    if (opcion && opcion.classList.contains('gestalo-estado-inhabilitado')) combo.classList.add('gestalo-estado-inhabilitado');
+                };
+                const reflejar = () => {
+                    todas.value = individuales.every(combo => combo.value === individuales[0].value)
+                        ? individuales[0].value : 'personalizado';
+                    individuales.forEach(color);
+                    color(todas);
+                };
+                todas.addEventListener('change', () => {
+                    individuales.forEach(combo => { combo.value = todas.value; });
+                    reflejar();
+                });
+                individuales.forEach(combo => combo.addEventListener('change', reflejar));
+                reflejar();
+            }
             const destino = formulario.querySelector('#gestalo-destino');
             if (destino) {
                 const filtro = formulario.querySelector('#gestalo-filtro-destino');

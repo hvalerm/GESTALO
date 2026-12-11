@@ -46,6 +46,15 @@ SELECT idHuesped, idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
        fechaNacimiento, nacionalidad, telefono, correo, direccion, vetado
 FROM huespedes;
 
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal AS
+SELECT idPersonal, idEmpresa, nombres, apellidos, tipoDocumento, numeroDocumento,
+       fechaNacimiento, nacionalidad, telefono, correo, direccion, habilitado, eliminado, fechaEliminacion
+FROM personal;
+
+CREATE ALGORITHM = MERGE SQL SECURITY DEFINER VIEW vw_gestalo_personal_tarea AS
+SELECT idTarea, idEmpresa, idPersonal, idEstancia, fechaYHora, descripcion, estado, eliminado, fechaEliminacion
+FROM personal_tarea;
+
 -- Ejecutar dentro de una transaccion activa antes de validar y escribir.
 DELIMITER $$
 CREATE PROCEDURE sp_gestalo_bloquear_plataformas()

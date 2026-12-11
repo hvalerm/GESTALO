@@ -30,6 +30,15 @@ Configuracion/
       elegir.php
     Configurar/
       configurar.php
+  MiPersonal/
+    Crear/
+      crear.php
+    Habilitar/
+      habilitar.php
+    Actualizar/
+      actualizar.php
+    Eliminar/
+      eliminar.php
   util/
     interacciones.php
     tarifa.php
@@ -187,6 +196,42 @@ y pertenecer a la misma empresa; puede estar inhabilitado, como al crear.
 Guardar usa POST con CSRF, transaccion y redireccion 303 conservando empresa,
 alojamiento y embed. Tras guardar una reasignacion, la tabla muestra el nuevo
 inmueble; cambiar el combo de destino sin guardar no modifica la asignacion.
+
+Configuracion > Mi personal > Crear registra nombres, apellidos, tipo y
+numero de documento obligatorios; fecha de nacimiento, nacionalidad, telefono,
+correo y direccion son opcionales. Reutiliza los selectores y validaciones de
+documento y nacionalidad de huespedes, y guarda las etiquetas completas.
+Requiere personal.tipoDocumento VARCHAR(60) y nacionalidad VARCHAR(50).
+Solicita confirmacion previa y escribe mediante vw_gestalo_personal en una
+transaccion, previa validacion de la empresa y CSRF. Cancelar no guarda.
+Habilitar/Inhabilitar lista el personal no eliminado de la empresa, incluidos
+los inhabilitados, con filtros por nombre y numero de documento. Cada accion
+requiere confirmacion y cambia solo habilitado mediante la vista, con CSRF,
+bloqueo y comprobacion transaccional del nombre, documento y estado confirmados.
+Cancelar no modifica datos. Crear usa el valor inicial habilitado de la base.
+Actualizar datos permite seleccionar personal no eliminado, incluso
+inhabilitado, y editar sus datos personales sin modificar habilitado. Usa los
+mismos controles y validaciones de Crear, y permite conservar valores antiguos
+de documento o nacionalidad solo en el mismo registro. Guardar compara los
+datos anteriores y nuevos en la confirmacion y vuelve a comprobarlos bajo
+bloqueo antes de escribir. Cancelar conserva los datos introducidos.
+Eliminar lista personal no eliminado y permite filtrar por nombre y documento.
+Si tiene tareas no eliminadas pendientes o en proceso, un popup muestra cada
+tarea con su combo a la derecha y una opcion Sin asignar (NULL). Incluye
+destinos habilitados e inhabilitados de la misma empresa, con su estado en
+verde o rojo y mayusculas. Un combo general cambia todos los individuales y
+muestra Personalizado cuando difieren; sin JavaScript se usan los individuales.
+La confirmacion muestra cada destino y advierte que los destinos inhabilitados
+se habilitaran. Cancelar cualquiera de los pasos no escribe.
+Tras confirmar, se revalidan los datos y tareas bajo bloqueo y se habilitan
+los destinos necesarios, reasignan las tareas activas y marca eliminado al
+personal en una transaccion. Tareas completadas o ya eliminadas no se cambian.
+El evento existente puede purgar despues el personal sin dependencias.
+La base debe admitir NULL en personal_tarea.idPersonal y disponer de la vista
+vw_gestalo_personal_tarea; el modulo no modifica tablas.
+El responsable del esquema debe corregir los triggers de auditoria de personal
+del SQL oficial: aun refieren paisEmisorDocumento, columna ya retirada. Verificar
+tambien la base instalada antes de habilitar el acceso.
 
 Configuracion > Mis huespedes implementa Crear, Actualizar datos y
 Vetar/Permitir. Las paginas siguen la jerarquia

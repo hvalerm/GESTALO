@@ -1,0 +1,95 @@
+Sesion: 2026-12-06
+Submenu: Configuracion -> Mi Personal
+
+El usuario indicara los requisitos paso a paso y solicito no comenzar
+todavia el desarrollo.
+
+Alcance solicitado: Crear, Habilitar/Inhabilitar, Actualizar datos y Eliminar
+logicamente en Configuracion > Mi Personal.
+
+Se revisaron los contratos de GESTALO, Configuracion y del anfitrion. Por
+indicacion del usuario se releyo el SQL oficial actualizado: personal requiere
+nombres, apellidos, tipo y numero de documento; fecha de nacimiento,
+nacionalidad, telefono, correo y direccion son opcionales. Ya no existe pais
+emisor separado y nacionalidad es VARCHAR(50), como en huespedes.
+Tras una nueva actualizacion indicada por el usuario, se verifico que
+tipoDocumento es VARCHAR(60), igual que en huespedes. Los catalogos existentes
+de documento y nacionalidad son compatibles con la estructura actual.
+La vista previa fue retirada segun su README.
+
+Cambios: creados la pagina Crear y la vista vw_gestalo_personal en interfaces
+y SQL oficial; agregados guardado transaccional, confirmacion y enlace del
+menu. Se reutilizan validacion y selectores de huespedes. Actualizados los
+README y creada la prueba tests/personal.php. No se alteran tablas.
+
+Validaciones: sintaxis PHP, git diff --check, pruebas de personal con SQLite,
+documentos y nacionalidades correctas. Falta prueba MySQL: no hay variables
+GESTALO_TEST_DB_* configuradas para una base aislada.
+
+Bloqueo para despliegue: el SQL oficial actualizado mantiene los triggers de
+auditoria de personal insert/update/delete con paisEmisorDocumento, columna
+ya retirada. El responsable del esquema debe corregirlos y comprobar la
+base instalada; esta sesion no tiene autorizacion para modificar triggers.
+Estado: pendiente validar MySQL y el anfitrion tras resolver ese bloqueo.
+
+Habilitar/Inhabilitar: tras indicacion del usuario se releyo el SQL oficial
+actualizado. personal.habilitado BOOLEAN NOT NULL DEFAULT 1 ya existe y es
+independiente de eliminado. Se implementara siguiendo el patron de alojamientos,
+con comprobacion transaccional de los datos confirmados.
+Se agrego habilitado a las dos definiciones de la vista, consultas de listado
+y cambio de estado con bloqueo y comprobacion del registro confirmado, caso de
+confirmacion y enlace de menu. Creada la pagina de listado y acciones con
+filtros por nombre y documento. Actualizados README y tests/personal.php
+para el listado, confirmacion, aislamiento y cambios de estado.
+Pruebas de personal con SQLite, documentos, nacionalidades, sintaxis PHP y
+git diff --check correctas; las vistas del SQL oficial e interfaces coinciden
+ignorando saltos de linea. La prueba MySQL y el anfitrion siguen pendientes:
+no hay variables GESTALO_TEST_DB_* para un servidor de prueba aislado.
+El problema de los triggers de auditoria sigue pendiente del responsable del
+esquema; debe incluir habilitado en la auditoria y retirar la columna ausente.
+
+Actualizar datos: revisados el flujo de huespedes, las consultas existentes y
+el SQL oficial. La vista existente ya expone todos los campos necesarios.
+Se implementara con confirmacion y verificacion bajo bloqueo, sin cambiar el
+estado de habilitacion ni modificar tablas.
+Agregados lectura y guardado transaccional de los datos, confirmacion de
+antes/despues y enlace de menu. Creada la pagina de seleccion y edicion
+con los selectores compartidos. Actualizados README y tests/personal.php para
+cancelacion, aislamiento, valores antiguos y cambios concurrentes.
+Pruebas de personal con SQLite, documentos y nacionalidades correctas, asi
+como sintaxis PHP y git diff --check. La escritura y el bloqueo de MySQL no
+pudieron ejecutarse sin variables de un servidor aislado. Sigue pendiente
+validar la integracion en el anfitrion y la correccion de triggers de auditoria.
+
+Eliminar: revisados el esquema oficial y la eliminacion existente. Personal
+puede tener tareas vinculadas en personal_tarea, incluso pendientes o en
+proceso. La purga posterior conserva al personal mientras existan tareas.
+El usuario solicita popup con las tareas que se dejan de lado y un combo para
+seleccionar otro personal; si no hay, mostrar Sin asignar, que representa NULL.
+Tras releer el SQL oficial actualizado, personal_tarea.idPersonal admite NULL.
+Solo se reasignan tareas no eliminadas pendientes o en proceso; las completadas
+conservan su historial. Cada tarea tiene un combo a su derecha; el combo general
+se identifica como aplicable a todas, actualiza los individuales y muestra
+Personalizado si difieren. Los individuales son la fuente de las asignaciones.
+El usuario permite elegir personal inhabilitado y exige mostrar su estado en
+rojo/verde y mayusculas. Seleccionarlo implica habilitarlo, previa advertencia
+en popup antes de confirmar. Sin asignar se permite incluso si hay destinos.
+Se implementara de forma atomica, conservando tareas completadas y eliminadas.
+Agregados vista de tareas en ambos SQL, preparacion y escritura transaccional
+con revalidacion bajo bloqueo, confirmacion de reasignaciones y advertencia de
+habilitacion, y ruta de menu. Agregados listado y popup de seleccion con
+combos por tarea y control general. Documentados la reasignacion, avisos,
+purga y requisitos de instalacion en ambos README.
+Los combos y la confirmacion identifican a los destinos tambien por documento
+para distinguir personas con nombres iguales.
+Pruebas de preparacion, confirmacion, cancelacion, aislamiento y tareas
+obsoletas correctas con SQLite; sintaxis PHP correcta. En navegador se verifico
+que el selector general cambia ambos individuales, que una diferencia muestra
+Personalizado y que coincidir vuelve a seleccionar el destino comun. El estado
+inhabilitado se mostro en rojo y el combo se mantuvo a la derecha a 390px.
+Comprobados tambien documentos para distinguir destinos y pruebas del anfitrion,
+documentos y nacionalidades; el fixture temporal del navegador fue retirado.
+La prueba transaccional MySQL esta preparada pero no ejecutada: faltan las
+variables de un servidor aislado; incluye fallo parcial para comprobar rollback.
+Sigue pendiente corregir los triggers de
+auditoria oficiales y verificar la base instalada con su responsable.

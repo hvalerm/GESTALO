@@ -91,10 +91,10 @@ return static function (array $modulo, string $nombreWeb): array {
                 ], null, 'alojamientos', $icono],
             ], null, 'mis-propiedades', $iconoPropiedades],
             ['Mi Personal', [
-                ['Crear', null, null, 'crear', $iconoCrear],
-                ['Habilitar/Inhabilitar', null, null, 'habilitar', $iconoHabilitar],
-                ['Actualizar datos', null, null, 'actualizar', $iconoActualizar],
-                ['Eliminar', null, null, 'eliminar', $iconoEliminar],
+                ['Crear', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Crear/crear.php', 'crear', $iconoCrear],
+                ['Habilitar/Inhabilitar', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Habilitar/habilitar.php', 'habilitar', $iconoHabilitar],
+                ['Actualizar datos', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Actualizar/actualizar.php', 'actualizar', $iconoActualizar],
+                ['Eliminar', null, '../Modulos/GESTALO/Configuracion/MiPersonal/Eliminar/eliminar.php', 'eliminar', $iconoEliminar],
             ], null, 'personal', $iconoPersonal],
             ['Mis huéspedes', [
                 ['Crear', null, '../Modulos/GESTALO/Configuracion/MisHuespedes/Crear/crear.php', 'crear', $iconoCrear],
